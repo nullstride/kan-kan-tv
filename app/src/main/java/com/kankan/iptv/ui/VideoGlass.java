@@ -211,7 +211,8 @@ final class VideoGlass {
                 }
             } else if (renderer instanceof SurfaceView && Build.VERSION.SDK_INT >= 24) {
                 SurfaceView surface = (SurfaceView) renderer;
-                if (!surface.getHolder().getSurface().isValid()) { reject(sample, token); return; }
+                Surface output = surface.getHolder().getSurface();
+                if (output == null || !output.isValid()) { reject(sample, token); return; }
                 PixelCopy.request(surface, sample, result -> {
                     if (result == PixelCopy.SUCCESS) process(sample, position, rw, rh, token, renderer, started);
                     else reject(sample, token);

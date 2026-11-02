@@ -385,6 +385,8 @@ public class StartupSmokeTest {
             assertTrue(hint.getText().toString().contains("正在切换至"));
             assertTrue(hint.getText().toString().contains(channels.get(1).getDisplayName()));
 
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(181));
+
             prepared.onPrepared(null);
             assertTrue(status.getText().toString().contains("正在切换频道"));
             info.onInfo(null, IMediaPlayer.MEDIA_INFO_BUFFERING_START, 0);
@@ -400,6 +402,7 @@ public class StartupSmokeTest {
             assertTrue(hint.getText().toString().contains(channels.get(2).getDisplayName()));
             assertSame(renderer, video.getChildAt(0));
             assertSame(player, video.getActiveSlot().player);
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(181));
             info.onInfo(null, IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0);
             assertEquals(android.view.View.GONE, activity.findViewById(R.id.loading_overlay).getVisibility());
             assertEquals("正在播放", status.getText().toString());

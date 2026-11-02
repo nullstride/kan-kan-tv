@@ -40,6 +40,7 @@ public class PlaybackLifecycleTest {
     private static class TestView extends IjkVideoView {
         int opens;
         FakePlayer fake;
+        long renderedFrames = -1L;
         TestView() {
             super(RuntimeEnvironment.getApplication());
             ReflectionHelpers.setField(this, "mSurfaceHolder", Proxy.newProxyInstance(
@@ -51,6 +52,7 @@ public class PlaybackLifecycleTest {
             fake = new FakePlayer();
             return fake.player;
         }
+        @Override protected long getRenderedVideoFrameCount(IMediaPlayer player) { return renderedFrames; }
     }
 
     private TestView view() {
@@ -81,13 +83,14 @@ public class PlaybackLifecycleTest {
 
     private static final long PREPARE_WAIT = IjkVideoView.PREPARE_TIMEOUT_MS + 1;
 
-    @Test public void successfulPrepareAndBufferingEndCancelTimeouts() {
+    @Test public void firstFrameAndBufferingEndCancelTimeouts() {
         TestView view = view();
         AtomicInteger errors = new AtomicInteger();
         view.setOnErrorListener((mp, what, extra) -> { errors.incrementAndGet(); return true; });
         try {
             view.setVideoPath("http://router.test/live");
             view.fake.prepared();
+            view.fake.info(IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PREPARE_WAIT));
             assertEquals(0, errors.get());
             view.fake.info(IMediaPlayer.MEDIA_INFO_BUFFERING_START);
@@ -97,6 +100,70 @@ public class PlaybackLifecycleTest {
             view.fake.info(IMediaPlayer.MEDIA_INFO_BUFFERING_START);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(IjkVideoView.BUFFERING_TIMEOUT_MS + 1));
             assertEquals("A stalled native stream cannot buffer forever", 1, errors.get());
+        } finally { view.stopPlayback(); }
+    }
+
+    @Test public void readyWithoutFirstFrameRecreatesOnceThenReportsDecoderFailure() {
+        TestView view = view();
+        AtomicInteger errors = new AtomicInteger();
+        view.setOnErrorListener((mp, what, extra) -> { errors.incrementAndGet(); return true; });
+        try {
+            view.setVideoPath("http://router.test/live");
+            view.start();
+            view.fake.prepared();
+            IMediaPlayer.OnInfoListener stale = (IMediaPlayer.OnInfoListener) view.fake.listeners.get("setOnInfoListener");
+            view.fake.info(IMediaPlayer.MEDIA_INFO_BUFFERING_END);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PREPARE_WAIT));
+            assertEquals("READY cannot leave a frozen first frame unguarded", 2, view.opens);
+            assertEquals(0, errors.get());
+            stale.onInfo(view.fake.player, IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0);
+            view.fake.prepared();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PREPARE_WAIT));
+            assertEquals(1, errors.get());
+            assertEquals(PlaybackFailure.VIDEO_DECODER, view.getLastFailure());
+            assertEquals("Recovery must be bounded", 2, view.opens);
+        } finally { view.stopPlayback(); }
+    }
+
+    @Test public void advancingOutputIsHealthyButFrozenVideoRecreatesEvenWithoutBufferingEvents() {
+        TestView view = view();
+        view.renderedFrames = 10;
+        try {
+            view.setVideoPath("http://router.test/first");
+            view.start();
+            view.fake.prepared();
+            view.fake.info(IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START);
+            for (int i = 0; i < 10; i++) {
+                view.renderedFrames += 25;
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            }
+            assertEquals(1, view.opens);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(IjkVideoView.VIDEO_STALL_TIMEOUT_MS));
+            assertEquals(2, view.opens);
+            assertEquals(IjkVideoView.STATE_PREPARING, view.getActiveSlot().state);
+            assertEquals("Recovery must wait for its own video frame", -1, view.getFirstFrameCostMs());
+            view.setVideoPath("http://router.test/second");
+            view.fake.prepared();
+            view.fake.info(IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(IjkVideoView.VIDEO_STALL_TIMEOUT_MS + 1000));
+            assertEquals("A new channel gets its own recovery budget", 3, view.opens);
+        } finally { view.stopPlayback(); }
+    }
+
+    @Test public void pausedOrBufferingVideoDoesNotTriggerDecoderRecovery() {
+        TestView view = view();
+        view.renderedFrames = 10;
+        try {
+            view.setVideoPath("http://router.test/live");
+            view.start();
+            view.fake.prepared();
+            view.fake.info(IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START);
+            view.fake.info(IMediaPlayer.MEDIA_INFO_BUFFERING_START);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(IjkVideoView.VIDEO_STALL_TIMEOUT_MS + 1000));
+            assertEquals(1, view.opens);
+            view.pause();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PREPARE_WAIT));
+            assertEquals(1, view.opens);
         } finally { view.stopPlayback(); }
     }
 

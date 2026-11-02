@@ -878,6 +878,14 @@ public class UTVPlayer extends AbstractMediaPlayer {
         return 0f;
     }
 
+    /** Actual output progress; the format's nominal frame rate cannot detect a frozen decoder. */
+    public long getRenderedVideoFrameCount() {
+        com.google.android.exoplayer2.decoder.DecoderCounters counters = exoPlayer.getVideoDecoderCounters();
+        if (counters == null) return -1L;
+        counters.ensureUpdated();
+        return counters.renderedOutputBufferCount;
+    }
+
     public long getTcpSpeedBytesPerSec() {
         return UTVStreamDataSource.getRecentSpeedBytesPerSec();
     }

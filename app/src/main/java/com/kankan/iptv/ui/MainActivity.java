@@ -78,6 +78,7 @@ public class MainActivity extends AppCompatActivity {
     private static final long HUD_AUTO_HIDE_MS = 6000L;
     private static final long NUMBER_INPUT_COMMIT_MS = 1800L;
     private static final long DOUBLE_BACK_EXIT_MS = 2000L;
+    static final long CHANNEL_SWITCH_SETTLE_MS = 180L;
     public static final long LONG_PRESS_OK_TIMESHIFT_MS = 2000L;
     public static final int TIMESHIFT_WINDOW_SEC = 6 * 3600; // 6 小时时移进度条窗口 (21600 秒)
     public static final int TIMESHIFT_STEP_SEC = 30;         // 单次按左右方向键时移步长 (30 秒)
@@ -152,6 +153,7 @@ public class MainActivity extends AppCompatActivity {
     private long lastBackPressTimeMs = 0L;
     private final StringBuilder remoteNumberBuffer = new StringBuilder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingChannelPlayback;
 
     private final Runnable hideHudRunnable = () -> {
         if (drawerPanel.getVisibility() == View.VISIBLE || playbackFailed) return;
@@ -867,6 +869,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupPlayerListeners() {
         videoView.setOnPreparedListener(mp -> {
+            if (pendingChannelPlayback != null) return;
             playbackFailed = false;
             ((TextView) findViewById(R.id.tv_playback_status)).setText(
                     channelSwitchPending ? "正在切换频道…" : "正在连接频道…");
@@ -890,6 +893,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         videoView.setOnInfoListener((mp, what, extra) -> {
+            if (pendingChannelPlayback != null) return true;
             if (what == IMediaPlayer.MEDIA_INFO_BUFFERING_START) {
                 loadingOverlay.setVisibility(View.VISIBLE);
                 tvLoadingHint.setText(channelSwitchPending && currentChannel != null
@@ -919,6 +923,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean handlePlaybackError(IMediaPlayer mp, int frameworkErr, int implErr) {
+            if (pendingChannelPlayback != null) return true;
             if (videoView.getLastFailure() == PlaybackFailure.NETWORK
                     && currentChannel != null && currentChannel.isMulticastStream()
                     && TransportRouteCache.isExternalProxy(videoView.getPlaybackUri())
@@ -1032,6 +1037,8 @@ public class MainActivity extends AppCompatActivity {
         if (channel == null) {
             return;
         }
+        if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
+        pendingChannelPlayback = null;
         currentChannel = channel;
         playbackFailed = false;
         channelSwitchPending = isChannelSwitch;
@@ -1043,9 +1050,7 @@ public class MainActivity extends AppCompatActivity {
         timeshiftTargetEpochMs = 0L;
         hideTimeshiftSeekBar(true);
         fallbackToLocalProxyAttempted = false;
-        settings.setLastChannelUrl(channel.getRawUrl());
         channelAdapter.setCurrentPlayingUrl(channel.getRawUrl());
-        DataReportManager.getInstance(this).onChannelPlaybackStarted(channel);
 
         int localProxyPort = -1;
         if (getApplication() instanceof IptvApplication) {
@@ -1061,12 +1066,21 @@ public class MainActivity extends AppCompatActivity {
         updateOsdWithChannel(channel);
         showHudTemporarily();
 
-        videoView.setRawChannelUrl(channel.getRawUrl());
-        videoView.setAudioCodecHint(channel.getAudioTrackInfo());
-        videoView.setVideoPath(resolvedUrl);
-        videoView.start();
-        if (isChannelSwitch) updateBackgroundPlayer(channel, localProxyPort);
-        else videoView.setBackgroundChannelPath(null, null);
+        final int playbackProxyPort = localProxyPort;
+        pendingChannelPlayback = () -> {
+            pendingChannelPlayback = null;
+            settings.setLastChannelUrl(channel.getRawUrl());
+            DataReportManager.getInstance(this).onChannelPlaybackStarted(channel);
+            videoView.setRawChannelUrl(channel.getRawUrl());
+            videoView.setAudioCodecHint(channel.getAudioTrackInfo());
+            videoView.setVideoPath(resolvedUrl);
+            videoView.start();
+            if (isChannelSwitch) updateBackgroundPlayer(channel, playbackProxyPort);
+            else videoView.setBackgroundChannelPath(null, null);
+        };
+        // Keep navigation immediate, but only open the final selection in a burst.
+        if (isChannelSwitch) mainHandler.postDelayed(pendingChannelPlayback, CHANNEL_SWITCH_SETTLE_MS);
+        else pendingChannelPlayback.run();
     }
 
     private String resolveChannelUrl(IptvChannel ch, int localProxyPort) {
@@ -2750,6 +2764,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         isInTimeshiftPlayback = true;
+        if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
+        pendingChannelPlayback = null;
         SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm:ss", Locale.US);
         timeFmt.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
         String targetTimeStr = timeFmt.format(new Date(targetEpochMs));
@@ -2779,7 +2795,9 @@ public class MainActivity extends AppCompatActivity {
         refreshChannelList();
         mainHandler.post(telemetryTickRunnable);
         if (videoGlass != null) videoGlass.start();
-        if (currentChannel != null && !videoView.isPlaying()) {
+        if (pendingChannelPlayback != null) {
+            mainHandler.postDelayed(pendingChannelPlayback, CHANNEL_SWITCH_SETTLE_MS);
+        } else if (currentChannel != null && !videoView.isPlaying()) {
             if (playbackFailed) {
                 // An explicit return after failure retries the configured route.
                 TransportRouteCache.clear();
@@ -2792,6 +2810,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
         if (sourceNetworkController != null) sourceNetworkController.stop();
         DataReportManager.getInstance(this).onChannelPlaybackPaused();
         mainHandler.removeCallbacks(triggerTimeshiftSeekBarRunnable);
@@ -2815,6 +2834,7 @@ public class MainActivity extends AppCompatActivity {
             repository.removeOnChannelsChangedListener(channelsChangedListener);
         }
         mainHandler.removeCallbacksAndMessages(null);
+        pendingChannelPlayback = null;
         if (videoGlass != null) videoGlass.release();
         if (diagnosticsDialog != null) diagnosticsDialog.dismiss();
         if (customM3uDialogHelper != null) customM3uDialogHelper.close();

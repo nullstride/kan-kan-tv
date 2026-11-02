@@ -68,8 +68,12 @@ public class IjkVideoView extends FrameLayout {
     private static final String TAG = "IjkVideoView";
     static final long PREPARE_TIMEOUT_MS = 20000L;
     static final long BUFFERING_TIMEOUT_MS = 15000L;
+    static final long VIDEO_STALL_TIMEOUT_MS = 6000L;
+    private static final long VIDEO_PROGRESS_INTERVAL_MS = 1000L;
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
     private Runnable connectionTimeout;
+    private Runnable videoProgressCheck;
+    private boolean mVideoRecoveryAttempted;
 
     public static final int PLAYER_POOL_SIZE = 1;
     public static final long OFFSCREEN_IDLE_STOP_MS = 3000L;
@@ -113,6 +117,8 @@ public class IjkVideoView extends FrameLayout {
         public long prepareEndTime;
         public boolean promotedFromOffscreen;
         public long generation;
+        boolean renderedFirstFrame;
+        boolean buffering;
 
         private SurfaceTexture offscreenTexture;
         private Surface offscreenSurface;
@@ -202,6 +208,8 @@ public class IjkVideoView extends FrameLayout {
             prepareStartTime = 0L;
             prepareEndTime = 0L;
             promotedFromOffscreen = false;
+            renderedFirstFrame = false;
+            buffering = false;
         }
 
         synchronized void releaseOffscreenSurface() {
@@ -494,7 +502,8 @@ public class IjkVideoView extends FrameLayout {
     }
 
     public long getFirstFrameCostMs() {
-        return mPlaybackMetrics != null ? mPlaybackMetrics.getFirstVideoMs() : -1;
+        return mActiveSlot != null && mActiveSlot.renderedFirstFrame && mPlaybackMetrics != null
+                ? mPlaybackMetrics.getFirstVideoMs() : -1;
     }
 
     public String getStartupMetricsSummary() {
@@ -522,12 +531,77 @@ public class IjkVideoView extends FrameLayout {
         connectionTimeout = null;
     }
 
+    private void cancelVideoProgressCheck() {
+        if (videoProgressCheck != null) playbackHandler.removeCallbacks(videoProgressCheck);
+        videoProgressCheck = null;
+    }
+
+    protected long getRenderedVideoFrameCount(IMediaPlayer player) {
+        IMediaPlayer actual = unwrapPlayer(player);
+        return actual instanceof UTVPlayer ? ((UTVPlayer) actual).getRenderedVideoFrameCount() : -1L;
+    }
+
+    private void monitorVideoProgress(PlayerSlot slot, IMediaPlayer player) {
+        cancelVideoProgressCheck();
+        long initialFrames = getRenderedVideoFrameCount(player);
+        if (initialFrames < 0 || mTargetState != STATE_PLAYING || !slot.renderedFirstFrame) return;
+        final long generation = slot.generation;
+        videoProgressCheck = new Runnable() {
+            long lastFrames = initialFrames;
+            long lastProgressAt = SystemClock.elapsedRealtime();
+            @Override public void run() {
+                if (slot != mActiveSlot || !isCurrentSlot(slot, player, generation)
+                        || mTargetState != STATE_PLAYING) return;
+                long frames = getRenderedVideoFrameCount(player);
+                long now = SystemClock.elapsedRealtime();
+                if (slot.buffering || mSurfaceHolder == null || frames < 0 || frames != lastFrames) {
+                    lastFrames = frames;
+                    lastProgressAt = now;
+                } else if (now - lastProgressAt >= VIDEO_STALL_TIMEOUT_MS) {
+                    videoProgressCheck = null;
+                    recoverVideoOutput(slot, player, "video output stopped advancing");
+                    return;
+                }
+                playbackHandler.postDelayed(this, VIDEO_PROGRESS_INTERVAL_MS);
+            }
+        };
+        playbackHandler.postDelayed(videoProgressCheck, VIDEO_PROGRESS_INTERVAL_MS);
+    }
+
+    private void recoverVideoOutput(PlayerSlot slot, IMediaPlayer player, String reason) {
+        cancelConnectionTimeout();
+        cancelVideoProgressCheck();
+        PlaybackDiagnostics.record(TAG, reason + "; request=" + mRequestSequence
+                + "; recoveryAttempted=" + mVideoRecoveryAttempted);
+        if (!mVideoRecoveryAttempted) {
+            mVideoRecoveryAttempted = true;
+            mHwAudioCompanion.stop();
+            slot.state = STATE_ERROR; // Recreate a stalled decoder instead of reusing it again.
+            mCurrentState = STATE_PREPARING;
+            if (mOnInfoListener != null) mOnInfoListener.onInfo(player, IMediaPlayer.MEDIA_INFO_BUFFERING_START, 0);
+            loadSlotWithStream(slot, slot.uri, slot.rawChannelUrl, true);
+            return;
+        }
+        slot.generation = ++mGeneration;
+        slot.state = STATE_ERROR;
+        mCurrentState = STATE_ERROR;
+        mTargetState = STATE_ERROR;
+        mLastFailure = PlaybackFailure.VIDEO_DECODER;
+        if (mOnErrorListener != null) {
+            mOnErrorListener.onError(player, MediaPlayer.MEDIA_ERROR_UNKNOWN, MediaPlayer.MEDIA_ERROR_TIMED_OUT);
+        }
+    }
+
     private void armConnectionTimeout(PlayerSlot slot, IMediaPlayer player, long delay, String reason) {
         cancelConnectionTimeout();
         final long generation = slot.generation;
         connectionTimeout = () -> {
             if (slot != mActiveSlot || !isCurrentSlot(slot, player, generation)) return;
             connectionTimeout = null;
+            if (!slot.renderedFirstFrame && (slot.state == STATE_PREPARED || slot.state == STATE_PLAYING)) {
+                recoverVideoOutput(slot, player, "first video frame timed out");
+                return;
+            }
             slot.generation = ++mGeneration;
             slot.state = STATE_ERROR;
             mCurrentState = STATE_ERROR;
@@ -603,6 +677,7 @@ public class IjkVideoView extends FrameLayout {
                 && mLastRequestedPlayerType == mSettings.getPlayerType()
                 && mActiveSlot.state != STATE_ERROR;
         if (!sameRequest) {
+            mVideoRecoveryAttempted = false;
             mForceIjkForCurrentStream = false;
             mForceIjkVideoSoftware = false;
             mExpandedIjkProbeWindow = false;
@@ -799,6 +874,7 @@ public class IjkVideoView extends FrameLayout {
         slot.generation = ++mGeneration;
         if (slot == mActiveSlot) {
             cancelConnectionTimeout();
+            cancelVideoProgressCheck();
             PlaybackDiagnostics.record(TAG, "open url=" + playbackUri + " raw=" + rawUrl);
             PlaybackDiagnostics.recordNetwork(mAppContext);
         }
@@ -1072,7 +1148,6 @@ public class IjkVideoView extends FrameLayout {
                     && IjkStartupPolicy.forStream(slot.rawChannelUrl, slot.uri, false).multicast;
             if (multicastIjk && !validateIjkPreparation(slot, mp)) return;
             if (slot == mActiveSlot) {
-                cancelConnectionTimeout();
                 PlaybackDiagnostics.record(TAG, "prepared url=" + mUri);
             }
             slot.prepareEndTime = SystemClock.elapsedRealtime();
@@ -1168,6 +1243,7 @@ public class IjkVideoView extends FrameLayout {
             if (!isCurrentSlot(slot, mp, generation)) return;
             if (slot == mActiveSlot) {
                 cancelConnectionTimeout();
+                cancelVideoProgressCheck();
                 PlaybackDiagnostics.record(TAG, "live stream completed url=" + mUri);
                 mLastFailure = PlaybackFailure.NETWORK;
             }
@@ -1203,10 +1279,18 @@ public class IjkVideoView extends FrameLayout {
                 return true;
             }
             if (arg1 == IMediaPlayer.MEDIA_INFO_BUFFERING_START) {
-                armConnectionTimeout(slot, mp, BUFFERING_TIMEOUT_MS, "buffering timed out");
-            } else if (arg1 == IMediaPlayer.MEDIA_INFO_BUFFERING_END
-                    || arg1 == IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                slot.buffering = true;
+                // Preparation/READY events without a first video frame must not extend startup forever.
+                if (slot.renderedFirstFrame && connectionTimeout == null)
+                    armConnectionTimeout(slot, mp, BUFFERING_TIMEOUT_MS, "buffering timed out");
+            } else if (arg1 == IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                slot.renderedFirstFrame = true;
+                slot.buffering = false;
                 cancelConnectionTimeout();
+                monitorVideoProgress(slot, mp);
+            } else if (arg1 == IMediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                slot.buffering = false;
+                if (slot.renderedFirstFrame) cancelConnectionTimeout();
             }
             if (mOnInfoListener != null) {
                 mOnInfoListener.onInfo(mMediaPlayer, arg1, arg2);
@@ -1239,6 +1323,7 @@ public class IjkVideoView extends FrameLayout {
                 return true;
             }
             cancelConnectionTimeout();
+            cancelVideoProgressCheck();
             slot.generation = ++mGeneration;
             PlaybackDiagnostics.record(TAG, "error=" + frameworkErr + "/" + implErr + " url=" + mUri);
             Log.e(TAG, "Playback error on active slot: " + frameworkErr + ", " + implErr);
@@ -1370,6 +1455,7 @@ public class IjkVideoView extends FrameLayout {
      */
     public void releaseAllSlots(boolean cleartargetstate) {
         cancelConnectionTimeout();
+        cancelVideoProgressCheck();
         removeCallbacks(mStopOffscreenRunnable);
         mHwAudioCompanion.stop();
         for (PlayerSlot slot : mPlayerSlots) {
@@ -1406,10 +1492,16 @@ public class IjkVideoView extends FrameLayout {
             }
         }
         mTargetState = STATE_PLAYING;
+        if (mActiveSlot != null && mActiveSlot.player != null && mActiveSlot.renderedFirstFrame
+                && videoProgressCheck == null) monitorVideoProgress(mActiveSlot, mActiveSlot.player);
+        if (mActiveSlot != null && mActiveSlot.player != null && !mActiveSlot.renderedFirstFrame
+                && connectionTimeout == null && mCurrentState != STATE_ERROR)
+            armConnectionTimeout(mActiveSlot, mActiveSlot.player, PREPARE_TIMEOUT_MS, "first video frame timed out");
     }
 
     public void pause() {
         cancelConnectionTimeout();
+        cancelVideoProgressCheck();
         mHwAudioCompanion.stop();
         UTVPlayer utv = getUtvPlayer();
         if (utv != null) utv.stopBackgroundPreload();
@@ -1802,6 +1894,9 @@ public class IjkVideoView extends FrameLayout {
             mSurfaceHolder = holder;
             if (mMediaPlayer != null) {
                 bindSurfaceHolder(mMediaPlayer, holder);
+                if (mActiveSlot.renderedFirstFrame) monitorVideoProgress(mActiveSlot, mMediaPlayer);
+                else if (connectionTimeout == null && mTargetState == STATE_PLAYING)
+                    armConnectionTimeout(mActiveSlot, mMediaPlayer, PREPARE_TIMEOUT_MS, "first video frame timed out");
             } else {
                 openVideo();
             }
@@ -1817,6 +1912,8 @@ public class IjkVideoView extends FrameLayout {
                 return;
             }
             mSurfaceHolder = null;
+            cancelConnectionTimeout();
+            cancelVideoProgressCheck();
             if (mMediaPlayer instanceof UTVPlayer) {
                 // 外部 UI 的 SurfaceView 销毁时，将 UTVPlayer 挂靠在 PlaceholderSurface 上继续后台预解码首帧
                 ((UTVPlayer) mMediaPlayer).parkToPlaceholderSurface();
