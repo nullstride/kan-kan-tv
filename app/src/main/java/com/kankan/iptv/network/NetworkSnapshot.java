@@ -6,6 +6,7 @@ import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
+import android.net.NetworkRequest;
 import android.os.Build;
 
 /** Describes the actual connection, never guesses a Wi-Fi ISP from the phone's SIM. */
@@ -16,6 +17,16 @@ public final class NetworkSnapshot {
     public NetworkSnapshot(String fingerprint, String description) {
         this.fingerprint = fingerprint;
         this.description = description;
+    }
+
+    /** Observe IPTV-only Ethernet and VPNs as well as Internet-capable connections on API21+. */
+    public static NetworkRequest observedNetworks() {
+        NetworkRequest.Builder request = new NetworkRequest.Builder();
+        if (Build.VERSION.SDK_INT >= 30) return request.clearCapabilities().build();
+        // Before clearCapabilities became public, these were the builder's three default requirements.
+        return request.removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
     }
 
     public static NetworkSnapshot read(Context context) {

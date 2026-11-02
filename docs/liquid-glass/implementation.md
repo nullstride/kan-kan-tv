@@ -31,7 +31,34 @@
 
 视频渲染方式保持原样：SurfaceView 用 PixelCopy，TextureView 用 getBitmap，示意图从 ImageView 取样。前景文字和图标由 Android 正常绘制，不进入 shader。共享采样长边 640px；静态图缓存；每次最多一个在途请求；已经交给 HWUI 的 bitmap 不主动 recycle。
 
-Android 13 及以上使用 AGSL；旧系统或 shader 初始化/绘制异常使用可读毛玻璃。`glass_force_fallback` 是 debug Intent 开关，不进入用户设置。API21–32 真实设备验证仍待补充。
+初版在 Android 13 及以上使用 AGSL；旧系统或 shader 初始化/绘制异常使用可读毛玻璃。旧系统光学路径的后续修复见下节。`glass_force_fallback` 是 debug Intent 开关，不进入用户设置。
+
+### Android 12 光学兼容修复（2026-11-03）
+
+旧实现将 API21–32 全部降级为长边 160px、约 900ms 更新一次的模糊背景，并叠加较重的蓝灰渐变。Android 12 设备上因此只剩深色面板，缺少液态玻璃的折射、高光与原色透出。
+
+- `GlassCompat` 在后台线程通过 OpenGL ES 2 渲染，复用 APK 中的 `liquidglass_effect.agsl`，仅转换语言入口、向量类型和纹理取样。圆角距离场、边缘折射、色散、方向光照、Regular 亮部压缩和散射参数与现有光学实现共用；没有另写一套染色材质冒充液态玻璃。
+- 只渲染可见面板的背景，打包到有尺寸上限的图集后交给 Android 绘制；文字和图标继续正常绘制。SurfaceView 仍用 PixelCopy，TextureView 仍用 getBitmap，不改变播放内核或视频层。
+- 兼容光学路径使用 960px 长边采样、40ms 最小采样间隔和 48ms 帧间过渡；面板隐藏即停止采样，静态背景缓存，焦点光照变化时更新静态材质。后台 GPU 资源随控制器销毁释放。
+- 光学渲染失败时记录原因，API31+ 可使用隔离的 `GlassBlur`/RenderEffect 模糊背景；其他系统继续 CPU 模糊。可读材质的采样提高至 320px、80ms 间隔，减轻固定染色；采样失败时保留半透明表面。debug 强制降级开关仍可测试 CPU 路径。
+- Android 13+ 的 AGSL 主路径、最低系统版本和依赖不变。OpenGL 版本从现有随包资源读取着色器，其原始署名与 MIT 许可证保持原样。
+
+验证：独立源码快照构建通过，161 项单元测试零失败、零跳过，包含 API21/28/31 材质创建以及颜色保留、圆角裁切、CPU 帧间过渡、采样失败透明度和过期光学帧隔离检查。HBN-AL00 / Android 12 / API31 实机的照片、棋盘、白底、黑底、强制 CPU、SurfaceView、TextureView、隐藏面板场景均已执行；日志确认 OpenGL 光学实现实际初始化，无渲染降级或应用崩溃。SurfaceView 与 TextureView 短视频场景约 6 秒内分别发布 140、139 帧，局部 UI 帧耗时 p95 均为 16ms；这些是短时采样，不是完整性能验收。更旧系统的真实 GPU 和 Android 13+ 视觉对比仍需补充设备验证。
+
+安装包、修改前备份及设备截图、日志保留在仓库外 `../../../deliverables/kankantv-glass-compat-20261103/`，不纳入版本控制。设备未提供 shell screenrecord，未取得动态录屏。本次快照只包含玻璃修复，不包含同时进行的切台画面修改。
+
+### 最低系统兼容优化（2026-11-03）
+
+- 应用与节目源控制器共用 `NetworkSnapshot.observedNetworks()`。API30+ 使用公开的 clearCapabilities；API21–29 用旧接口移除默认的三项能力要求，继续观察无 Internet 的 IPTV 有线网络、受限网络和 VPN，不再在启动或恢复页面时直接调用新版接口。
+- API21–23 统一解析为 TextureView，使实时玻璃和时移缩略图能够读取视频帧；设置入口显示旧系统自动启用，避免选回无法采样的 SurfaceView。运行时解析不改写原始配置。API24+ 保留 SurfaceView/TextureView 的选择。
+- 节目源抽样去重改用低版本 Map 接口；布局中的横向、纵向间距改写成分别指定四边的兼容属性，避免 Android 5–7 忽略 paddingHorizontal/paddingVertical 等属性。
+- 新增真实 IptvApplication 和 MainActivity 的跨版本回归，覆盖首次启动、网络监听注册与释放、已配置安装的播放页和设置页、旧系统 TextureView 与较新系统的渲染切换，另覆盖旧版电视布局。GPU 视觉仍需实体设备验证，自动化启动通过不代表所有旧硬件已完成实播验收。
+
+本轮安装包、源码快照、测试与 API 检查报告保存在仓库外 `../../../deliverables/kankantv-android5-compat-20261103/`。最低安装版本保持 API21。
+
+验证结果：以包含切台优化的本地已提交基线继续构建，184 项测试零失败、零跳过。真实应用入口回归覆盖 API21/23/24/29/30/33，电视入口另覆盖 API21/24。NewApi 检查为零；四项 InlinedApi 告警均为已内联的 E-AC-3 MIME 字符串常量。全量 Lint 仍保留原有的 NotificationPermission、WrongConstant、MissingInflatedId 三项其他错误，详见本机报告，未通过改动检查配置将其隐藏。
+
+HBN-AL00 / Android 12 / API31 已覆盖安装，签名沿用、安装后 APK 指纹一致；照片夹具与真实节目界面均确认 OpenGL 光学实现启用，没有回退或崩溃，16 项原生库载荷与修改前一致。Android 5/6 的实体 GPU 视觉与真实节目长稳尚未验证，不能把自动化入口测试替代为旧设备整机验收。
 
 ## 视频闪烁修复
 

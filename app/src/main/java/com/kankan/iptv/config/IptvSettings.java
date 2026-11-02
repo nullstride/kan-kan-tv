@@ -2,6 +2,7 @@ package com.kankan.iptv.config;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.text.TextUtils;
 
 /**
@@ -205,7 +206,12 @@ public class IptvSettings {
     }
 
     public int getRenderViewType() {
-        return prefs.getInt(KEY_RENDER_VIEW_TYPE, 0); // 默认 SurfaceRenderView 对 4K/TV 性能最佳
+        return resolveRenderViewType(prefs.getInt(KEY_RENDER_VIEW_TYPE, 0));
+    }
+
+    /** API21–23 cannot sample a SurfaceView; keep video accessible to optical glass and thumbnails. */
+    public static int resolveRenderViewType(int requested) {
+        return Build.VERSION.SDK_INT < 24 ? 1 : requested == 1 ? 1 : 0;
     }
 
     public void setRenderViewType(int type) {

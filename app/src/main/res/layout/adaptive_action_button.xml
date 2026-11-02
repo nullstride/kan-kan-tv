@@ -4,4 +4,4 @@
     style="@style/Widget.BjUnicomIptv.HudButton"
     android:layout_width="wrap_content" android:layout_height="48dp"
     android:minWidth="48dp" android:minHeight="48dp"
-    android:paddingHorizontal="12dp" android:singleLine="true" android:textSize="14sp" />
+    android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:textSize="14sp" />

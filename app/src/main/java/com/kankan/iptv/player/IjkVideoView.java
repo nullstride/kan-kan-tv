@@ -454,6 +454,7 @@ public class IjkVideoView extends FrameLayout {
     }
 
     public void setRender(int render) {
+        render = IptvSettings.resolveRenderViewType(render);
         if (mRenderView != null && mCurrentRender == render) {
             return;
         }

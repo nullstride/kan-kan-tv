@@ -35,6 +35,10 @@ final class VideoGlass {
     private final int[] videoPosition = new int[2];
     private int videoWidth, videoHeight;
     private boolean advanced;
+    private boolean hardwareBlur;
+    private boolean compatibilityOptics;
+    private GlassCompat compatibilityRenderer;
+    private int opticalSignature;
     private final boolean debug;
     private final boolean reference;
     private int captures, published, discarded;
@@ -51,11 +55,13 @@ final class VideoGlass {
     void illuminate(float screenX) {
         if (lightAnimation != null) lightAnimation.cancel();
         if (lightX < 0 || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
-            lightX = screenX; invalidatePanels(); return;
+            lightX = screenX; invalidatePanels(); refreshStaticOptics(); return;
         }
         lightAnimation = ValueAnimator.ofFloat(lightX, screenX);
         lightAnimation.setDuration(190);
-        lightAnimation.addUpdateListener(a -> { lightX = (float) a.getAnimatedValue(); invalidatePanels(); });
+        lightAnimation.addUpdateListener(a -> {
+            lightX = (float) a.getAnimatedValue(); invalidatePanels(); refreshStaticOptics();
+        });
         lightAnimation.start();
     }
 
@@ -68,10 +74,12 @@ final class VideoGlass {
         boolean forceFallback = debug && video.getContext() instanceof Activity
                 && ((Activity) video.getContext()).getIntent().getBooleanExtra("glass_force_fallback", false);
         advanced = Build.VERSION.SDK_INT >= 33 && !forceFallback;
+        hardwareBlur = Build.VERSION.SDK_INT >= 31 && !forceFallback;
+        compatibilityOptics = !forceFallback;
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
         for (View panel : panels) addPanel(panel, false);
-        if (debug) Log.i("VideoGlass", "backend=" + (advanced ? "AGSL" : "fallback")
+        if (debug) Log.i("VideoGlass", "backend=" + (advanced ? "AGSL" : compatibilityOptics ? "OpenGL" : hardwareBlur ? "RenderEffect" : "CPU")
                 + " optics=" + (reference ? "upstream" : "20261027"));
     }
 
@@ -90,6 +98,8 @@ final class VideoGlass {
         GlassDrawable material = materials.remove(index);
         panels.remove(index);
         if (material.lens != null) material.lens.clear();
+        if (material.blur != null) material.blur.clear();
+        material.opticalFrame = material.previousOpticalFrame = null;
         panel.setBackground(null);
     }
 
@@ -117,11 +127,22 @@ final class VideoGlass {
         backdrop = null;
         previousBackdrop = null;
         sourceView = null;
-        for (GlassDrawable material : materials) if (material.lens != null) material.lens.clear();
+        for (GlassDrawable material : materials) {
+            if (material.lens != null) material.lens.clear();
+            if (material.blur != null) material.blur.clear();
+            material.opticalFrame = material.previousOpticalFrame = null;
+        }
+        opticalSignature = 0;
+        worker.post(() -> { if (compatibilityRenderer != null) compatibilityRenderer.clear(); });
+        lastCaptureAt = 0;
         invalidatePanels();
         if (gate.isActive()) { video.removeCallbacks(tick); main.removeCallbacks(tick); main.post(tick); }
     }
-    void release() { stop(); gate.release(); clear(); workerThread.quitSafely(); }
+    void release() {
+        stop(); gate.release(); clear();
+        worker.post(() -> { if (compatibilityRenderer != null) compatibilityRenderer.release(); });
+        workerThread.quitSafely();
+    }
     private void invalidatePanels() { for (View panel : panels) panel.invalidate(); }
 
     private final Runnable tick = new Runnable() {
@@ -129,16 +150,17 @@ final class VideoGlass {
             if (!gate.isActive()) return;
             boolean visible = false;
             for (View panel : panels) visible |= panel.isShown();
-            boolean live = visible && !preview.isShown() && advanced;
+            boolean live = visible && !preview.isShown();
             long now = SystemClock.uptimeMillis();
-            if (visible && (!live || now - lastCaptureAt >= LIVE_INTERVAL_MS)) {
+            long interval = advanced ? LIVE_INTERVAL_MS : compatibilityOptics || hardwareBlur ? 40L : 80L;
+            if (visible && (!live || now - lastCaptureAt >= interval)) {
                 lastCaptureAt = now;
                 capture();
             }
-            if (live && previousBackdrop != null && now - framePublishedAt <= BLEND_MS + 17L)
+            if (live && previousBackdrop != null && now - framePublishedAt <= blendDuration() + 17L)
                 invalidatePanels();
             if (live) video.postOnAnimation(this);
-            else main.postDelayed(this, visible && !preview.isShown() ? 900L : 250L);
+            else main.postDelayed(this, 250L);
         }
     };
 
@@ -153,10 +175,10 @@ final class VideoGlass {
             sourceView = renderer;
             videoWidth = renderer.getWidth(); videoHeight = renderer.getHeight();
         }
-        if (still && backdrop != null) return;
+        if (still && backdrop != null) { refreshStaticOptics(); return; }
         int token = gate.begin();
         if (token < 0) return;
-        int longest = advanced ? (still ? 1920 : 960) : 160;
+        int longest = advanced ? (still ? 1920 : 960) : compatibilityOptics ? 960 : hardwareBlur ? 640 : 320;
         int rw = renderer.getWidth(), rh = renderer.getHeight();
         float ratio = (float) longest / Math.max(rw, rh);
         Bitmap sample = Bitmap.createBitmap(Math.max(1, Math.round(rw * ratio)),
@@ -214,9 +236,13 @@ final class VideoGlass {
     }
 
     private void process(Bitmap sample, int[] position, int width, int height, int token, View renderer, long started) {
-        boolean gpu = advanced;
+        boolean optics = !advanced && compatibilityOptics;
+        boolean gpu = (advanced || hardwareBlur) && video.isHardwareAccelerated();
+        List<OpticalShot> shots = optics ? opticalShots(position, width, height) : null;
         worker.post(() -> {
-            if (!gpu) blurFallback(sample);
+            GlassCompat.Frame optical = optics ? renderOptics(sample, shots) : null;
+            if (!gpu && optical == null) blurFallback(sample);
+            final GlassCompat.Frame frame = optical;
             main.post(() -> {
                 if (!gate.finish(token) || renderer != sourceView
                         || renderer.getWidth() != width || renderer.getHeight() != height
@@ -228,11 +254,100 @@ final class VideoGlass {
                 framePublishedAt = SystemClock.uptimeMillis();
                 videoPosition[0] = position[0]; videoPosition[1] = position[1];
                 videoWidth = width; videoHeight = height;
+                if (frame != null) publishOptics(frame, shots);
                 published++;
                 invalidatePanels();
                 if (debug && (published <= 3 || published % 150 == 0))
                     Log.d("VideoGlass", "published=" + published + " age-ms="
                             + (SystemClock.uptimeMillis() - started));
+            });
+        });
+    }
+
+    private long blendDuration() { return advanced ? BLEND_MS : compatibilityOptics || hardwareBlur ? 48L : 80L; }
+
+    private float frameBlend() {
+        return previousBackdrop == null ? 1f : Math.min(1f,
+                (float) (SystemClock.uptimeMillis() - framePublishedAt) / blendDuration());
+    }
+
+    private static final class OpticalShot {
+        final GlassDrawable material;
+        final GlassCompat.Panel panel;
+        OpticalShot(GlassDrawable material, GlassCompat.Panel panel) { this.material = material; this.panel = panel; }
+    }
+
+    private List<OpticalShot> opticalShots(int[] sourcePosition, int width, int height) {
+        List<OpticalShot> shots = new ArrayList<>();
+        int[] location = new int[2];
+        for (GlassDrawable material : materials) {
+            View panel = material.panel;
+            int w = panel.getWidth(), h = panel.getHeight();
+            if (!panel.isShown() || w == 0 || h == 0) continue;
+            panel.getLocationOnScreen(location);
+            float x = sourcePosition[0] - location[0], y = sourcePosition[1] - location[1];
+            shots.add(new OpticalShot(material, new GlassCompat.Panel(new RectF(x, y, x + width, y + height),
+                    w, h, panel.getResources().getDisplayMetrics().density,
+                    lightX < 0 ? w * .25f : lightX - location[0], material.regular || h > w,
+                    DeviceUi.isPhone(panel.getContext()) && panel.getId() == R.id.glass_top_bar)));
+        }
+        return shots;
+    }
+
+    private static int signature(List<OpticalShot> shots) {
+        int value = 1;
+        for (OpticalShot shot : shots) {
+            GlassCompat.Panel panel = shot.panel;
+            value = 31 * value + System.identityHashCode(shot.material);
+            value = 31 * value + panel.width; value = 31 * value + panel.height;
+            value = 31 * value + panel.image.hashCode();
+            value = 31 * value + Float.floatToIntBits(panel.lightX);
+        }
+        return value;
+    }
+
+    private GlassCompat.Frame renderOptics(Bitmap sample, List<OpticalShot> shots) {
+        if (shots.isEmpty()) return null;
+        try {
+            if (compatibilityRenderer == null) {
+                compatibilityRenderer = new GlassCompat(video.getResources());
+                Log.i("VideoGlass", "optical-renderer=OpenGL ES 2; shared liquidglass shader");
+            }
+            List<GlassCompat.Panel> panels = new ArrayList<>();
+            for (OpticalShot shot : shots) panels.add(shot.panel);
+            return compatibilityRenderer.render(sample, panels);
+        } catch (RuntimeException error) {
+            if (compatibilityRenderer != null) { compatibilityRenderer.release(); compatibilityRenderer = null; }
+            main.post(() -> compatibilityOptics = false);
+            Log.w("VideoGlass", "Compatibility optics unavailable; frosted glass", error);
+            return null;
+        }
+    }
+
+    private void publishOptics(GlassCompat.Frame frame, List<OpticalShot> shots) {
+        opticalSignature = signature(shots);
+        for (int i = 0; i < shots.size(); i++) {
+            GlassDrawable material = shots.get(i).material;
+            if (!materials.contains(material)) continue;
+            material.previousOpticalFrame = material.opticalFrame;
+            material.previousOpticalTile.set(material.opticalTile);
+            material.opticalFrame = frame.bitmap;
+            material.opticalTile.set(frame.tiles[i]);
+        }
+    }
+
+    private void refreshStaticOptics() {
+        if (advanced || !compatibilityOptics || backdrop == null || !preview.isShown() || !gate.isActive()) return;
+        List<OpticalShot> shots = opticalShots(videoPosition, videoWidth, videoHeight);
+        if (signature(shots) == opticalSignature) return;
+        int token = gate.begin();
+        if (token < 0) return;
+        Bitmap sample = backdrop;
+        worker.post(() -> {
+            GlassCompat.Frame frame = renderOptics(sample, shots);
+            main.post(() -> {
+                if (!gate.finish(token) || sample != backdrop || frame == null) return;
+                publishOptics(frame, shots); invalidatePanels();
             });
         });
     }
@@ -277,6 +392,9 @@ final class VideoGlass {
         private final int[] position = new int[2];
         private final RectF bounds = new RectF(), imageBounds = new RectF();
         private GlassLens lens;
+        private GlassBlur blur;
+        private Bitmap opticalFrame, previousOpticalFrame;
+        private final Rect opticalTile = new Rect(), previousOpticalTile = new Rect();
 
         GlassDrawable(View panel, boolean regular) {
             this.panel = panel;
@@ -297,9 +415,7 @@ final class VideoGlass {
             imageBounds.set(x, y, x + videoWidth, y + videoHeight);
             boolean gpu = advanced && lens != null && canvas.isHardwareAccelerated() && backdrop != null;
             if (gpu) {
-                float blend = previousBackdrop == null ? 1f : Math.min(1f,
-                        (float) (SystemClock.uptimeMillis() - framePublishedAt) / BLEND_MS);
-                try { lens.draw(canvas, backdrop, previousBackdrop, blend, imageBounds, bounds, density, radius, drawer,
+                try { lens.draw(canvas, backdrop, previousBackdrop, frameBlend(), imageBounds, bounds, density, radius, drawer,
                         lightX < 0 ? bounds.width() * .25f : lightX - position[0],
                         DeviceUi.isPhone(panel.getContext()) && panel.getId() == R.id.glass_top_bar); }
                 catch (RuntimeException e) {
@@ -310,19 +426,62 @@ final class VideoGlass {
             }
             clip.reset(); clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
             canvas.save(); canvas.clipPath(clip);
-            if (!gpu) {
-                paint.setColor(0xff181b23);
-                canvas.drawRect(bounds, paint);
-                if (backdrop != null) canvas.drawBitmap(backdrop, null, imageBounds, paint);
+            boolean optical = !gpu && compatibilityOptics && backdrop != null && opticalFrame != null;
+            if (optical) {
+                paint.setColor(Color.WHITE);
+                float blend = frameBlend();
+                if (previousOpticalFrame != null && blend < 1f) {
+                    canvas.drawBitmap(previousOpticalFrame, previousOpticalTile, bounds, paint);
+                    paint.setAlpha(Math.round(255 * blend));
+                }
+                canvas.drawBitmap(opticalFrame, opticalTile, bounds, paint);
+                paint.setAlpha(255);
             }
-            if (!gpu) {
+            if (!gpu && !optical) {
+                boolean blurred = false;
+                if (backdrop != null && hardwareBlur && canvas.isHardwareAccelerated()) {
+                    try {
+                        if (blur == null) blur = new GlassBlur();
+                        blur.draw(canvas, backdrop, previousBackdrop, frameBlend(), imageBounds, bounds,
+                                (drawer ? 9f : 3f) * density);
+                        blurred = true;
+                    } catch (RuntimeException e) {
+                        hardwareBlur = false;
+                        if (blur != null) blur.clear();
+                        Log.w("VideoGlass", "GPU blur unavailable; CPU glass", e);
+                    }
+                }
+                if (!blurred && backdrop != null) {
+                    paint.setColor(Color.BLACK);
+                    canvas.drawRect(bounds, paint);
+                    float blend = frameBlend();
+                    if (previousBackdrop != null && blend < 1f) {
+                        canvas.drawBitmap(previousBackdrop, null, imageBounds, paint);
+                        paint.setAlpha(Math.round(255 * blend));
+                    }
+                    canvas.drawBitmap(backdrop, null, imageBounds, paint);
+                    paint.setAlpha(255);
+                } else if (backdrop == null) {
+                    // A failed/unsupported capture must not turn the video into an opaque card.
+                    paint.setColor(0x8810141b);
+                    canvas.drawRect(bounds, paint);
+                }
+            }
+            if (!gpu && !optical) {
+                // Neutral dimming preserves the programme's colours; reading surfaces get more protection.
                 paint.setShader(new LinearGradient(0, 0, bounds.width() * .3f, bounds.height(),
-                        new int[]{0x99424a58, 0xbb181d29, 0xd0181b23},
-                        new float[]{0f, .32f, 1f}, Shader.TileMode.CLAMP));
+                        drawer ? new int[]{0x60000000, 0x78000000, 0x80000000}
+                                : new int[]{0x20000000, 0x30000000, 0x40000000},
+                        new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
+                paint.setAlpha(255);
+                canvas.drawRect(bounds, paint); paint.setShader(null);
+                paint.setShader(new LinearGradient(0, 0, 0, bounds.height(),
+                        new int[]{0x20ffffff, 0x02ffffff, 0x0cffffff},
+                        new float[]{0f, .45f, 1f}, Shader.TileMode.CLAMP));
                 canvas.drawRect(bounds, paint); paint.setShader(null);
             }
             canvas.restore();
-            if (gpu) return; // Optical contour lighting is computed from the curved surface in AGSL.
+            if (gpu || optical) return; // Both optical backends compute curved-surface contour lighting.
             bounds.inset(density / 2, density / 2);
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(density);
             float reflectionX = lightX < 0 ? 0 : lightX - position[0] - bounds.width() * .35f;
@@ -330,6 +489,10 @@ final class VideoGlass {
                     new int[]{0xc0ffffff, 0x18ffffff, 0x08ffffff, 0x65ffffff},
                     new float[]{0f, .28f, .65f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(bounds, radius, radius, paint);
+            bounds.inset(1.5f * density, 1.5f * density);
+            paint.setShader(null); paint.setColor(0x16000000);
+            canvas.drawRoundRect(bounds, Math.max(0, radius - 1.5f * density),
+                    Math.max(0, radius - 1.5f * density), paint);
             paint.setStyle(Paint.Style.FILL); paint.setShader(null);
         }
         @Override public void setAlpha(int alpha) { }

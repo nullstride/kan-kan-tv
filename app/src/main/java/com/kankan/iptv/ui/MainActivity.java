@@ -1915,6 +1915,10 @@ public class MainActivity extends AppCompatActivity {
         cbHevc.setChecked(settings.isMediaCodecHevcEnabled());
         cbOpenSlEs.setChecked(settings.isOpenSlEsEnabled());
         cbTextureView.setChecked(settings.getRenderViewType() == IjkVideoView.RENDER_TEXTURE_VIEW);
+        if (android.os.Build.VERSION.SDK_INT < 24) {
+            cbTextureView.setEnabled(false);
+            cbTextureView.setText("TextureView 渲染（旧系统自动启用）");
+        }
         cbAllChannels.setChecked(settings.isIncludeAllRepoChannels());
         sourceSettingsController = new SourceSettingsController(this, view, settings, repository, customM3uDialogHelper);
         final SourceSettingsController sourceDraft = sourceSettingsController;

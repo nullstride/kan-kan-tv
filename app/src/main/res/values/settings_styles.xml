@@ -12,8 +12,10 @@
         <item name="android:minHeight">@dimen/settings_row_min_height</item>
         <item name="android:background">@drawable/bg_settings_row</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingHorizontal">16dp</item>
-        <item name="android:paddingVertical">10dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
         <item name="android:textColor">@color/settings_control_text</item>
         <item name="android:textSize">@dimen/settings_item_text_size</item>
         <item name="buttonTint">@color/settings_choice_tint</item>
@@ -24,8 +26,10 @@
         <item name="android:minHeight">@dimen/settings_row_min_height</item>
         <item name="android:background">@drawable/bg_settings_row</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingHorizontal">18dp</item>
-        <item name="android:paddingVertical">8dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
         <item name="android:textColor">@color/settings_control_text</item>
         <item name="android:textSize">@dimen/settings_item_text_size</item>
         <item name="thumbTint">@color/settings_switch_thumb</item>
@@ -55,14 +59,16 @@
         <item name="android:layout_marginBottom">4dp</item>
         <item name="android:background">@drawable/bg_settings_category</item>
         <item name="android:gravity">center_vertical|start</item>
-        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
         <item name="android:textColor">@color/settings_category_text</item>
         <item name="android:textSize">@dimen/settings_category_text_size</item>
     </style>
     <style name="Widget.BjUnicomIptv.SettingsAction" parent="Widget.BjUnicomIptv.SettingsCategory">
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">@dimen/settings_row_min_height</item>
-        <item name="android:paddingVertical">10dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
         <item name="android:background">@drawable/bg_settings_row</item>
         <item name="android:textColor">@color/settings_control_text</item>
     </style>
@@ -71,7 +77,8 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
-        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
         <item name="android:background">@drawable/bg_settings_value_button</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:textColor">@color/settings_control_text</item>
@@ -83,7 +90,8 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
-        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
         <item name="android:background">@drawable/bg_settings_secondary_button</item>
         <item name="android:textColor">@color/settings_control_text</item>
         <item name="android:textSize">16sp</item>
@@ -94,7 +102,8 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:minWidth">156dp</item>
         <item name="android:minHeight">0dp</item>
-        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
         <item name="android:background">@drawable/bg_settings_check</item>
         <item name="android:textColor">#BCD8FF</item>
         <item name="android:textSize">14sp</item>

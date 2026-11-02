@@ -8,8 +8,8 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="16dp">
+    android:paddingLeft="14dp" android:paddingRight="14dp"
+    android:paddingTop="16dp" android:paddingBottom="16dp">
 
     <!-- Material 3 频道号胶囊容器 -->
     <TextView
@@ -66,8 +66,8 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_res_badge_hd"
                 android:fontFamily="sans-serif-medium"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp"
+                android:paddingLeft="8dp" android:paddingRight="8dp"
+                android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:text="高清"
                 android:textColor="@color/text_primary"
                 android:textSize="11sp"

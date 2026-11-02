@@ -7,7 +7,7 @@
     <LinearLayout android:id="@+id/settings_header"
         android:layout_width="match_parent" android:layout_height="76dp"
         android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingHorizontal="24dp">
+        android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="24dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginEnd="18dp" android:text="看看电视"
             android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
@@ -28,7 +28,7 @@
         <LinearLayout android:id="@+id/settings_categories"
             android:layout_width="@dimen/settings_sidebar_width" android:layout_height="match_parent"
             android:background="@color/settings_sidebar" android:orientation="vertical"
-            android:paddingHorizontal="12dp" android:paddingTop="20dp">
+            android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="20dp">
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_network"
                 style="@style/Widget.BjUnicomIptv.SettingsCategory" android:text="网络连接" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_playback"
@@ -57,7 +57,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="18dp">
+                            android:paddingLeft="18dp" android:paddingRight="18dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="节目源"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -70,7 +70,7 @@
                             android:background="@color/settings_separator" />
                         <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="18dp">
+                            android:paddingLeft="18dp" android:paddingRight="18dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="连接方式"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -118,7 +118,7 @@
                                 android:layout_width="match_parent" android:layout_height="48dp"
                                 android:background="@drawable/bg_settings_input" android:fontFamily="monospace"
                                 android:hint="192.168.2.1:8012" android:imeOptions="actionDone"
-                                android:inputType="textUri" android:paddingHorizontal="10dp"
+                                android:inputType="textUri" android:paddingLeft="10dp" android:paddingRight="10dp"
                                 android:singleLine="true" android:textColor="@color/settings_label"
                                 android:textColorHint="@color/settings_secondary_label" android:textSize="16sp" />
                         </LinearLayout>
@@ -143,7 +143,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="18dp">
+                            android:paddingLeft="18dp" android:paddingRight="18dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="播放内核"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -196,7 +196,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="18dp">
+                            android:paddingLeft="18dp" android:paddingRight="18dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="节目源"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -240,7 +240,7 @@
     <LinearLayout android:id="@+id/settings_footer"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical|end"
-        android:orientation="horizontal" android:paddingHorizontal="24dp" android:paddingVertical="16dp">
+        android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="16dp" android:paddingBottom="16dp">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:text="修改后统一应用"
             android:textColor="@color/settings_secondary_label" android:textSize="13sp" />

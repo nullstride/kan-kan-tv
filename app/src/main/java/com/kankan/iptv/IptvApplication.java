@@ -6,12 +6,12 @@ import android.net.wifi.WifiManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
-import android.net.NetworkRequest;
 import android.util.Log;
 
 import com.kankan.iptv.network.LocalMulticastProxyServer;
 import com.kankan.iptv.player.PlaybackDiagnostics;
 import com.kankan.iptv.network.TransportRouteCache;
+import com.kankan.iptv.network.NetworkSnapshot;
 import com.kankan.iptv.report.DataReportManager;
 
 import java.io.File;
@@ -63,7 +63,7 @@ public class IptvApplication extends Application {
         if (connectivityManager != null) {
             try {
                 connectivityManager.registerNetworkCallback(
-                        new NetworkRequest.Builder().clearCapabilities().build(), networkCallback);
+                        NetworkSnapshot.observedNetworks(), networkCallback);
             } catch (RuntimeException error) {
                 Log.w(TAG, "Cannot observe network changes", error);
             }

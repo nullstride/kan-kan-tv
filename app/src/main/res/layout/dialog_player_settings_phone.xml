@@ -7,7 +7,7 @@
     <LinearLayout android:id="@+id/settings_header"
         android:layout_width="match_parent" android:layout_height="68dp"
         android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingHorizontal="22dp">
+        android:orientation="horizontal" android:paddingLeft="22dp" android:paddingRight="22dp">
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_phone_settings_back"
             android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -20,13 +20,13 @@
             android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_cancel"
             style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton"
-            android:layout_height="48dp" android:paddingHorizontal="14dp" android:text="取消"
+            android:layout_height="48dp" android:paddingLeft="14dp" android:paddingRight="14dp" android:text="取消"
             android:textSize="14sp" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_save"
             style="@style/Widget.BjUnicomIptv.PrimaryButton"
             android:layout_width="124dp" android:layout_height="48dp"
             android:layout_marginStart="8dp" android:background="@drawable/bg_settings_save"
-            android:minHeight="0dp" android:minWidth="0dp" android:paddingHorizontal="10dp"
+            android:minHeight="0dp" android:minWidth="0dp" android:paddingLeft="10dp" android:paddingRight="10dp"
             android:text="保存并应用" android:textColor="@color/settings_save_text"
             android:textSize="14sp" />
     </LinearLayout>
@@ -39,7 +39,7 @@
         <LinearLayout android:id="@+id/settings_categories"
             android:layout_width="136dp" android:layout_height="match_parent"
             android:background="@color/settings_sidebar" android:orientation="vertical"
-            android:paddingHorizontal="10dp" android:paddingTop="12dp">
+            android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="12dp">
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_network"
                 style="@style/Widget.BjUnicomIptv.PhoneSettingsCategory" android:text="网络连接" />
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_playback"
@@ -71,7 +71,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="节目源"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -85,7 +85,7 @@
                             android:background="@color/settings_separator" />
                         <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="连接方式"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -133,7 +133,7 @@
                                 android:layout_width="match_parent" android:layout_height="48dp"
                                 android:background="@drawable/bg_settings_input" android:fontFamily="monospace"
                                 android:hint="192.168.2.1:8012" android:imeOptions="actionDone"
-                                android:inputType="textUri" android:paddingHorizontal="10dp"
+                                android:inputType="textUri" android:paddingLeft="10dp" android:paddingRight="10dp"
                                 android:singleLine="true" android:textColor="@color/settings_label"
                                 android:textColorHint="@color/settings_secondary_label" android:textSize="16sp" />
                         </LinearLayout>
@@ -161,7 +161,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="播放内核"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
@@ -218,7 +218,7 @@
                         android:orientation="vertical">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                                 android:layout_weight="1" android:text="节目源"
                                 android:textColor="@color/settings_label" android:textSize="16sp" />

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
-import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -103,7 +102,7 @@ final class SourceNetworkController {
         if (connectivity == null || observing || closed) return;
         try {
             // Observe independent IPTV Ethernet as well as the default Internet network.
-            connectivity.registerNetworkCallback(new NetworkRequest.Builder().clearCapabilities().build(), callback);
+            connectivity.registerNetworkCallback(NetworkSnapshot.observedNetworks(), callback);
             observing = true;
         } catch (RuntimeException ignored) { }
     }
@@ -307,8 +306,10 @@ final class SourceNetworkController {
         List<IptvChannel> result = new ArrayList<>();
         Map<String, IptvChannel> unique = new LinkedHashMap<>();
         for (IptvChannel channel : channels) {
-            if (channel != null && channel.getRawUrl() != null && !channel.getRawUrl().trim().isEmpty())
-                unique.putIfAbsent(channel.getRawUrl().trim(), channel);
+            if (channel != null && channel.getRawUrl() != null && !channel.getRawUrl().trim().isEmpty()) {
+                String url = channel.getRawUrl().trim();
+                if (!unique.containsKey(url)) unique.put(url, channel);
+            }
         }
         List<IptvChannel> candidates = new ArrayList<>(unique.values());
         int count = Math.min(SAMPLE_LIMIT, candidates.size());

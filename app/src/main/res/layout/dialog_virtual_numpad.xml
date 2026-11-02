@@ -36,8 +36,8 @@
         android:background="@drawable/bg_md3_card_container"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="18dp"
-        android:paddingVertical="12dp">
+        android:paddingLeft="18dp" android:paddingRight="18dp"
+        android:paddingTop="12dp" android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/tv_numpad_digits"
@@ -228,7 +228,7 @@
                 android:drawableStart="@drawable/ic_flat_backspace"
                 android:drawablePadding="4dp"
                 android:focusable="true"
-                android:paddingHorizontal="14dp"
+                android:paddingLeft="14dp" android:paddingRight="14dp"
                 android:text="退格"
                 android:textColor="@color/control_text"
                 android:textSize="15sp" />
@@ -256,7 +256,7 @@
                 android:drawableEnd="@drawable/ic_flat_play"
                 android:drawablePadding="4dp"
                 android:focusable="true"
-                android:paddingHorizontal="12dp"
+                android:paddingLeft="12dp" android:paddingRight="12dp"
                 android:text="立即跳转"
                 android:textSize="15sp"
                 android:textStyle="bold" />

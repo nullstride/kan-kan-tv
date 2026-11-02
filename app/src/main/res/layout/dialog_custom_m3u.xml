@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:background="@drawable/bg_settings_surface" android:fillViewport="true"
-    android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+    android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="12dp" android:paddingBottom="12dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <TextView style="@style/Widget.BjUnicomIptv.SettingsHint" android:text="选择文件或粘贴内容，检测后返回设置，待应用；保存并应用后生效。" />
         <Button android:id="@+id/btn_pick_m3u_file" style="@style/Widget.BjUnicomIptv.SettingsAction"
@@ -29,6 +29,6 @@
         <ProgressBar android:id="@+id/pb_custom_m3u_probe" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:visibility="gone" />
         <TextView android:id="@+id/tv_custom_m3u_report" style="@style/Widget.BjUnicomIptv.SettingsHint"
-            android:paddingVertical="8dp" android:text="内容检测检查格式与频道条目；能否播放仍取决于网络和流服务。" />
+            android:paddingTop="8dp" android:paddingBottom="8dp" android:text="内容检测检查格式与频道条目；能否播放仍取决于网络和流服务。" />
     </LinearLayout>
 </ScrollView>

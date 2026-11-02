@@ -231,7 +231,7 @@ public class SourceNetworkControllerTest {
         assertEquals(before, original.get(0).getConnected());
     }
 
-    @Test public void samplingIncludesMiddleChannelsAndIgnoresDuplicateUrls() {
+    @Test @Config(sdk = {21, 33}) public void samplingIncludesMiddleChannelsAndIgnoresDuplicateUrls() {
         java.util.ArrayList<com.kankan.iptv.model.IptvChannel> channels = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) {
             com.kankan.iptv.model.IptvChannel channel = new com.kankan.iptv.model.IptvChannel();
