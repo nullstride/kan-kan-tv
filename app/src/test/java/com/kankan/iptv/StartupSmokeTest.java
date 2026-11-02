@@ -354,6 +354,63 @@ public class StartupSmokeTest {
     }
 
     @Test
+    @Config(qualifiers = "w960dp-h540dp-land-television")
+    public void testTelevisionChannelSwitchKeepsPlaybackVisibleUntilNewFirstFrame() {
+        assertChannelSwitchKeepsPlaybackVisible();
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    public void testPhoneChannelSwitchKeepsPlaybackVisibleUntilNewFirstFrame() {
+        assertChannelSwitchKeepsPlaybackVisible();
+    }
+
+    private void assertChannelSwitchKeepsPlaybackVisible() {
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity activity = controller.create().start().resume().visible().get();
+            IjkVideoView video = activity.findViewById(R.id.ijk_video_view);
+            android.view.View renderer = video.getChildAt(0);
+            IMediaPlayer player = video.getActiveSlot().player;
+            IMediaPlayer.OnInfoListener info = ReflectionHelpers.getField(video, "mOnInfoListener");
+            IMediaPlayer.OnPreparedListener prepared = ReflectionHelpers.getField(video, "mOnPreparedListener");
+            android.widget.TextView hint = activity.findViewById(R.id.tv_loading_hint);
+            android.widget.TextView status = activity.findViewById(R.id.tv_playback_status);
+            info.onInfo(null, IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0);
+
+            java.util.List<IptvChannel> channels = ChannelRepository.getInstance(activity).getAllChannels();
+            activity.playChannel(channels.get(1));
+            assertEquals(android.view.View.GONE, activity.findViewById(R.id.preview_backdrop).getVisibility());
+            assertEquals(android.view.View.GONE, activity.findViewById(R.id.preview_label).getVisibility());
+            assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.loading_overlay).getVisibility());
+            assertTrue(hint.getText().toString().contains("正在切换至"));
+            assertTrue(hint.getText().toString().contains(channels.get(1).getDisplayName()));
+
+            prepared.onPrepared(null);
+            assertTrue(status.getText().toString().contains("正在切换频道"));
+            info.onInfo(null, IMediaPlayer.MEDIA_INFO_BUFFERING_START, 0);
+            assertTrue(status.getText().toString().contains("缓冲中"));
+            assertTrue(hint.getText().toString().contains(channels.get(1).getDisplayName()));
+            info.onInfo(null, IMediaPlayer.MEDIA_INFO_BUFFERING_END, 0);
+            assertEquals("Buffering end before the new first frame cannot finish switching",
+                    android.view.View.VISIBLE, activity.findViewById(R.id.loading_overlay).getVisibility());
+
+            // A second selection during connection must keep the playback layer and show the latest target.
+            activity.playChannel(channels.get(2));
+            assertEquals(android.view.View.GONE, activity.findViewById(R.id.preview_backdrop).getVisibility());
+            assertTrue(hint.getText().toString().contains(channels.get(2).getDisplayName()));
+            assertSame(renderer, video.getChildAt(0));
+            assertSame(player, video.getActiveSlot().player);
+            info.onInfo(null, IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0);
+            assertEquals(android.view.View.GONE, activity.findViewById(R.id.loading_overlay).getVisibility());
+            assertEquals("正在播放", status.getText().toString());
+
+            info.onInfo(null, IMediaPlayer.MEDIA_INFO_BUFFERING_START, 0);
+            assertEquals("正在缓冲…", status.getText().toString());
+            assertEquals(android.view.View.GONE, activity.findViewById(R.id.preview_backdrop).getVisibility());
+        }
+    }
+
+    @Test
     public void testPreviewIsReplacedByRealVideoAndReturnsAfterFailure() {
         try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
             MainActivity activity = controller.create().start().resume().visible().get();

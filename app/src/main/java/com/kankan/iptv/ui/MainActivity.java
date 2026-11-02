@@ -87,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
     private IjkVideoView videoView;
     private VideoGlass videoGlass;
     private boolean playbackFailed;
+    private boolean channelSwitchPending;
     private AlertDialog diagnosticsDialog;
     private TextView diagnosticsText;
     private LinearLayout loadingOverlay;
@@ -867,7 +868,8 @@ public class MainActivity extends AppCompatActivity {
     private void setupPlayerListeners() {
         videoView.setOnPreparedListener(mp -> {
             playbackFailed = false;
-            ((TextView) findViewById(R.id.tv_playback_status)).setText("正在连接频道…");
+            ((TextView) findViewById(R.id.tv_playback_status)).setText(
+                    channelSwitchPending ? "正在切换频道…" : "正在连接频道…");
             if (currentChannel != null) {
                 String vTrack = videoView.getFormattedVideoTrackInfo();
                 String aTrack = videoView.getFormattedAudioTrackInfo();
@@ -890,12 +892,17 @@ public class MainActivity extends AppCompatActivity {
         videoView.setOnInfoListener((mp, what, extra) -> {
             if (what == IMediaPlayer.MEDIA_INFO_BUFFERING_START) {
                 loadingOverlay.setVisibility(View.VISIBLE);
-                tvLoadingHint.setText("正在缓冲视频流...");
-                ((TextView) findViewById(R.id.tv_playback_status)).setText("正在缓冲…");
+                tvLoadingHint.setText(channelSwitchPending && currentChannel != null
+                        ? String.format(Locale.US, "正在缓冲 [%s] %s...",
+                                currentChannel.getChannelNumberDisplay(), currentChannel.getDisplayName())
+                        : "正在缓冲视频流...");
+                ((TextView) findViewById(R.id.tv_playback_status)).setText(
+                        channelSwitchPending ? "正在切换频道 · 缓冲中…" : "正在缓冲…");
             } else if (what == IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START
                     || (what == IMediaPlayer.MEDIA_INFO_BUFFERING_END && videoView.getFirstFrameCostMs() >= 0)) {
                 loadingOverlay.setVisibility(View.GONE);
                 playbackFailed = false;
+                channelSwitchPending = false;
                 if (what == IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) showPreviewBackdrop(false);
                 ((TextView) findViewById(R.id.tv_playback_status)).setText("正在播放");
                 if (currentChannel != null) {
@@ -937,6 +944,7 @@ public class MainActivity extends AppCompatActivity {
                 channelAdapter.notifyDataSetChanged();
             }
             playbackFailed = true;
+            channelSwitchPending = false;
             PlaybackFailure failure = videoView.getLastFailure();
             videoView.stopPlayback();
             showPreviewBackdrop(true);
@@ -1026,8 +1034,11 @@ public class MainActivity extends AppCompatActivity {
         }
         currentChannel = channel;
         playbackFailed = false;
-        showPreviewBackdrop(true);
-        ((TextView) findViewById(R.id.tv_playback_status)).setText("正在连接频道…");
+        channelSwitchPending = isChannelSwitch;
+        // Keep the current playback layer visible while the reused player connects to the new stream.
+        // First launch and playback failure already own the preview backdrop's visibility.
+        ((TextView) findViewById(R.id.tv_playback_status)).setText(
+                channelSwitchPending ? "正在切换频道…" : "正在连接频道…");
         isInTimeshiftPlayback = false;
         timeshiftTargetEpochMs = 0L;
         hideTimeshiftSeekBar(true);
@@ -1043,7 +1054,8 @@ public class MainActivity extends AppCompatActivity {
 
         String resolvedUrl = resolveChannelUrl(channel, localProxyPort);
         loadingOverlay.setVisibility(View.VISIBLE);
-        tvLoadingHint.setText(String.format(Locale.US, "正在连接 [%s] %s...",
+        tvLoadingHint.setText(String.format(Locale.US,
+                channelSwitchPending ? "正在切换至 [%s] %s..." : "正在连接 [%s] %s...",
                 channel.getChannelNumberDisplay(), channel.getDisplayName()));
 
         updateOsdWithChannel(channel);
