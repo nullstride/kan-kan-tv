@@ -41,8 +41,11 @@ public class StartupIntroTest {
             assertNotNull(activity.findViewById(R.id.startup_intro));
             assertNotNull(ReflectionHelpers.getField(activity, "sourceNetworkController"));
             assertNull(ShadowDialog.getLatestDialog());
+            assertEquals(0f, activity.findViewById(R.id.waiting_logo).getAlpha(), 0f);
             intro(activity).finish();
             assertNull(activity.findViewById(R.id.startup_intro));
+            assertEquals(1f, activity.findViewById(R.id.waiting_logo).getAlpha(), 0f);
+            assertEquals(1f, activity.findViewById(R.id.preview_label).getAlpha(), 0f);
             assertNotNull(ShadowDialog.getLatestDialog());
             assertTrue(ShadowDialog.getLatestDialog().isShowing());
         }
@@ -52,9 +55,12 @@ public class StartupIntroTest {
         try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
             controller.pause();
             assertNull(controller.get().findViewById(R.id.startup_intro));
+            assertEquals(1f, controller.get().findViewById(R.id.waiting_logo).getAlpha(), 0f);
+            assertEquals(1f, controller.get().findViewById(R.id.preview_label).getAlpha(), 0f);
             assertNull(ShadowDialog.getLatestDialog());
             controller.resume();
             assertNull(controller.get().findViewById(R.id.startup_intro));
+            assertEquals(1f, controller.get().findViewById(R.id.waiting_logo).getAlpha(), 0f);
             assertNotNull(ShadowDialog.getLatestDialog());
         }
     }

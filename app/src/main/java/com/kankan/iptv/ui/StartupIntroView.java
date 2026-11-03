@@ -3,6 +3,7 @@ package com.kankan.iptv.ui;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -13,6 +14,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 import androidx.appcompat.content.res.AppCompatResources;
 import com.kankan.iptv.R;
 
@@ -28,13 +30,25 @@ final class StartupIntroView extends View {
     private final RectF body = new RectF();
     private final Path clip = new Path();
     private final Drawable logo;
+    private final ImageView landingLogo;
+    private final View landingIdentity;
+    private final float landingAlpha, identityAlpha;
+    private final int[] sceneLocation = new int[2], logoLocation = new int[2];
+    private final RectF landingBounds = new RectF();
     private StartupGlassShader optics;
-    private boolean posted, opticsAttempted, released;
-    private float phase, unit = 1f;
+    private boolean posted, opticsAttempted, released, landingChecked, hasLanding;
+    private float phase, exit, unit = 1f;
 
-    StartupIntroView(Context context, Runnable firstFrame) {
+    StartupIntroView(Context context, Runnable firstFrame, ImageView landingLogo) {
         super(context);
         this.firstFrame = firstFrame;
+        this.landingLogo = landingLogo;
+        landingIdentity = landingLogo == null ? null : (View) landingLogo.getParent();
+        landingAlpha = landingLogo == null ? 1f : landingLogo.getAlpha();
+        identityAlpha = landingIdentity == null ? 1f : landingIdentity.getAlpha();
+        // One mark owns the transition; restore the real one at the same bounds.
+        if (landingLogo != null) landingLogo.setAlpha(0f);
+        if (landingIdentity != null) landingIdentity.setAlpha(0f);
         logo = AppCompatResources.getDrawable(context, R.drawable.ic_launcher_foreground).mutate();
         logo.setBounds(-128, -128, 128, 128);
         label.setColor(0xffb8bec8);
@@ -45,12 +59,14 @@ final class StartupIntroView extends View {
     }
 
     void setElapsed(float milliseconds) {
-        float progress = Math.min(1f, milliseconds / StartupIntro.SPREAD_MS);
-        // Same circular 160ms lead-in and normalized spread clock as the Mac reveal.
-        phase = progress * 900f <= 160f ? .06f * progress * 900f / 160f
-                : .06f + .94f * (progress * 900f - 160f) / 740f;
-        setAlpha(1f - smooth(StartupIntro.SPREAD_MS,
-                StartupIntro.SPREAD_MS + StartupIntro.EXIT_MS, milliseconds));
+        // Begin spreading on the first animated frame; no stationary bead lead-in.
+        phase = Math.max(0f, Math.min(1f, milliseconds / StartupIntro.SPREAD_MS));
+        exit = smooth(StartupIntro.SPREAD_MS,
+                StartupIntro.SPREAD_MS + StartupIntro.EXIT_MS, milliseconds);
+        background.setAlpha(Math.round(255f * (1f - exit)));
+        if (landingIdentity != null) {
+            landingIdentity.setAlpha(identityAlpha * smooth(.6f, 1f, exit));
+        }
         invalidate();
     }
 
@@ -71,11 +87,24 @@ final class StartupIntroView extends View {
         }
         // An oil dome spreads in every direction, then flattens out of sight.
         // Its footprint is a reveal front, never the logo's final container.
-        float radius = 19.125f + 91f * smooth(.06f, .78f, phase);
+        float spread = Math.min(1f, phase / .78f);
+        float radius = 2f + 108f * (1f - (1f - spread) * (1f - spread));
         body.set(-radius, -radius, radius, radius);
+        if (exit > 0f && !landingChecked) {
+            landingChecked = true;
+            hasLanding = captureLanding();
+        }
+        float centreX = getWidth() * .5f, centreY = getHeight() * .5f;
+        float drawUnit = unit;
+        if (hasLanding) {
+            centreX += (landingBounds.centerX() - centreX) * exit;
+            centreY += (landingBounds.centerY() - centreY) * exit;
+            drawUnit += (landingBounds.width() / 256f - unit) * exit;
+        }
+        float opacity = hasLanding ? 1f : 1f - exit;
         canvas.save();
-        canvas.translate(getWidth() * .5f, getHeight() * .5f);
-        canvas.scale(unit, unit);
+        canvas.translate(centreX, centreY);
+        canvas.scale(drawUnit, drawUnit);
         if (!opticsAttempted && canvas.isHardwareAccelerated()) {
             opticsAttempted = true;
             if (Build.VERSION.SDK_INT >= 33) {
@@ -88,21 +117,34 @@ final class StartupIntroView extends View {
             }
         }
         if (optics != null && canvas.isHardwareAccelerated()) {
-            try { optics.draw(canvas, radius, phase, getWidth() / unit, getHeight() / unit); }
+            try { optics.draw(canvas, radius, phase, getWidth() / unit, getHeight() / unit, opacity); }
             catch (RuntimeException error) {
                 optics = null;
                 Log.w("StartupIntro", "Glass draw failed; using Canvas", error);
-                drawCompatibleGlass(canvas);
+                drawCompatibleGlass(canvas, opacity);
             }
-        } else drawCompatibleGlass(canvas);
+        } else drawCompatibleGlass(canvas, opacity);
 
-        label.setAlpha(Math.round(190 * smooth(.54f, .87f, phase)));
+        label.setAlpha(Math.round(190 * smooth(.54f, .87f, phase) * (1f - smooth(0f, .35f, exit))));
         canvas.drawText(getResources().getString(R.string.app_name), 0, 76f, label);
         canvas.restore();
     }
 
-    private void drawCompatibleGlass(Canvas canvas) {
-        float material = 1f - smooth(.36f, .9f, phase);
+    private boolean captureLanding() {
+        if (landingLogo == null || !landingLogo.isShown() || landingLogo.getWidth() == 0
+                || landingLogo.getDrawable() == null) return false;
+        landingBounds.set(landingLogo.getDrawable().getBounds());
+        Matrix matrix = landingLogo.getImageMatrix();
+        matrix.mapRect(landingBounds);
+        landingLogo.getLocationInWindow(logoLocation);
+        getLocationInWindow(sceneLocation);
+        landingBounds.offset(logoLocation[0] - sceneLocation[0] + landingLogo.getPaddingLeft(),
+                logoLocation[1] - sceneLocation[1] + landingLogo.getPaddingTop());
+        return landingBounds.width() > 0f && landingBounds.height() > 0f;
+    }
+
+    private void drawCompatibleGlass(Canvas canvas, float opacity) {
+        float material = smooth(0f, .05f, phase) * (1f - smooth(.36f, .9f, phase));
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(new LinearGradient(0, body.top, 0, body.bottom,
                 new int[]{0xff626c77, 0xff19212b, 0xff10151c, 0xff394552},
@@ -131,7 +173,7 @@ final class StartupIntroView extends View {
         canvas.clipPath(clip);
         float magnification = 1f + 1.8f * (1f - smooth(.06f, .73f, phase));
         canvas.scale(magnification, magnification);
-        logo.setAlpha(Math.round(255 * smooth(.035f, .24f, phase)));
+        logo.setAlpha(Math.round(255 * smooth(.035f, .24f, phase) * opacity));
         logo.draw(canvas);
         canvas.restore();
     }
@@ -144,6 +186,8 @@ final class StartupIntroView extends View {
     void release() {
         released = true;
         removeCallbacks(firstFrame);
+        if (landingLogo != null) landingLogo.setAlpha(landingAlpha);
+        if (landingIdentity != null) landingIdentity.setAlpha(identityAlpha);
         optics = null;
         background.setShader(null);
     }

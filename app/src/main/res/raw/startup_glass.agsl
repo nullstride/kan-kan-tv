@@ -66,7 +66,7 @@ half4 main(float2 p) {
     if (phase >= .98) return mark.eval(p);
     float d = boundary(p);
     float cover = 1.0 - smoothstep(-.4, .4, d);
-    float material = 1.0 - smoothstep(.36, .9, phase);
+    float material = smoothstep(0.0, .05, phase) * (1.0 - smoothstep(.36, .9, phase));
     if (cover < .001) {
         float shadow = exp(-max(0.0, boundary(p - float2(0, 2))) / 3.0) * .14 * material;
         return half4(0, 0, 0, shadow);

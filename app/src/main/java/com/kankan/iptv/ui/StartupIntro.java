@@ -46,7 +46,7 @@ final class StartupIntro {
 
     private StartupIntro(Activity activity) {
         host = activity.findViewById(android.R.id.content);
-        view = new StartupIntroView(activity, this::start);
+        view = new StartupIntroView(activity, this::start, activity.findViewById(R.id.waiting_logo));
         view.setId(R.id.startup_intro);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         view.setOnClickListener(v -> finish());
@@ -113,7 +113,8 @@ final class StartupIntro {
     @TargetApi(31)
     private static final class SystemSplash {
         static void connect(Activity activity) {
-            activity.getSplashScreen().setOnExitAnimationListener(splash -> splash.remove());
+            activity.getSplashScreen().setOnExitAnimationListener(splash ->
+                    splash.animate().alpha(0f).setDuration(80).withEndAction(splash::remove).start());
         }
     }
 }

@@ -47,7 +47,8 @@ final class StartupGlassShader {
         shader.setInputShader("mark", ink);
     }
 
-    void draw(Canvas canvas, float radius, float phase, float viewportW, float viewportH) {
+    void draw(Canvas canvas, float radius, float phase, float viewportW, float viewportH, float opacity) {
+        paint.setAlpha(Math.round(255f * opacity));
         shader.setFloatUniform("radius", radius);
         shader.setFloatUniform("viewport", viewportW, viewportH);
         shader.setFloatUniform("phase", phase);

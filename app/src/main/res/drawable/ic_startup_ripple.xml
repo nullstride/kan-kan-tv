@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A faint moving reflection while the real first frame is being prepared.
+     There is no filled sphere or minimum time to keep this drawable visible. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <group android:name="spread" android:pivotX="54" android:pivotY="54"
+                android:scaleX="0.15" android:scaleY="0.15">
+                <path android:name="reflection" android:fillColor="#00000000"
+                    android:strokeColor="#BCCBD7" android:strokeWidth="0.28"
+                    android:strokeLineCap="round" android:strokeAlpha="0"
+                    android:pathData="M47.6,46.3 A10,10 0,0 1,63.7,51.4 M60.4,61.7 A10,10 0,0 1,44.3,56.6"/>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="spread">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.15" android:valueTo="1.65" android:duration="900"
+                    android:repeatCount="-1" android:interpolator="@android:interpolator/decelerate_quad"/>
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.15" android:valueTo="1.65" android:duration="900"
+                    android:repeatCount="-1" android:interpolator="@android:interpolator/decelerate_quad"/>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="reflection">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="900" android:repeatCount="-1"
+                android:interpolator="@android:interpolator/linear">
+                <propertyValuesHolder android:propertyName="strokeAlpha" android:valueType="floatType">
+                    <keyframe android:fraction="0" android:value="0"/>
+                    <keyframe android:fraction="0.16" android:value="0.65"/>
+                    <keyframe android:fraction="0.55" android:value="0.3"/>
+                    <keyframe android:fraction="1" android:value="0"/>
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+</animated-vector>

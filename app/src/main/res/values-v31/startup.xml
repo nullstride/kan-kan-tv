@@ -3,7 +3,10 @@
     <style name="Theme.Kankan.Startup" parent="Theme.BjUnicomIptv">
         <item name="android:windowBackground">@color/startup_background</item>
         <item name="android:windowSplashScreenBackground">@color/startup_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_startup_drop</item>
-        <item name="android:windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_startup_ripple</item>
+        <item name="android:windowSplashScreenAnimationDuration">900</item>
+        <!-- Match PhoneWindow's full-display canvas before Activity creation;
+             otherwise a side cutout shifts the system icon's centre. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
 </resources>
