@@ -87,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
 
     private IjkVideoView videoView;
     private VideoGlass videoGlass;
+    private StartupIntro startupIntro;
     private boolean playbackFailed;
     private boolean channelSwitchPending;
     private AlertDialog diagnosticsDialog;
@@ -237,9 +238,12 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        setTheme(R.style.Theme_BjUnicomIptv);
         super.onCreate(savedInstanceState);
         if (DeviceUi.isPhone(this)) PhoneWindow.configure(getWindow());
         setContentView(DeviceUi.isPhone(this) ? R.layout.activity_main_phone : R.layout.activity_main);
+        boolean coldStart = ((IptvApplication) getApplication()).consumeColdStartIntro();
+        startupIntro = StartupIntro.attach(this, coldStart && savedInstanceState == null, getIntent());
 
         repository = ChannelRepository.getInstance(this);
         repository.addOnChannelsChangedListener(channelsChangedListener);
@@ -264,7 +268,8 @@ public class MainActivity extends AppCompatActivity {
             showPreviewBackdrop(true);
             ((TextView) findViewById(R.id.tv_playback_status)).setText("请先选择适合当前网络的节目源");
             if (getIntent() == null || !Intent.ACTION_VIEW.equals(getIntent().getAction())) {
-                sourceNetworkController.showWelcome();
+                if (startupIntro == null) sourceNetworkController.showWelcome();
+                else startupIntro.whenFinished(() -> sourceNetworkController.showWelcome());
             }
         }
 
@@ -2910,6 +2915,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (startupIntro != null) startupIntro.onResume();
         if (sourceNetworkController != null) sourceNetworkController.start();
         AppUpdateManager.getInstance(this).attachActivity(this);
         DataReportManager.getInstance(this).reportDeviceProfileInitOnStartup();
@@ -2935,6 +2941,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        if (startupIntro != null) startupIntro.onPause();
         if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
         if (sourceNetworkController != null) sourceNetworkController.stop();
         DataReportManager.getInstance(this).onChannelPlaybackPaused();
@@ -2951,6 +2958,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (startupIntro != null) startupIntro.destroy();
         if (sourceNetworkController != null) sourceNetworkController.close();
         if (isFinishing()) {
             DataReportManager.getInstance(this).onAppExit();

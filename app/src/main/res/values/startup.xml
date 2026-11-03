@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="startup_background">#0B0D11</color>
+    <item name="startup_intro" type="id"/>
+    <style name="Theme.Kankan.Startup" parent="Theme.BjUnicomIptv">
+        <item name="android:windowBackground">@color/startup_background</item>
+    </style>
+</resources>

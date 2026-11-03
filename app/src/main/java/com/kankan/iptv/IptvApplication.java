@@ -33,6 +33,14 @@ public class IptvApplication extends Application {
     private WifiManager.MulticastLock multicastLock;
     private LocalMulticastProxyServer localProxyServer;
     private ConnectivityManager connectivityManager;
+    private boolean coldStartIntroConsumed;
+
+    /** One presentation per process; Activity recreation and returning never replay it. */
+    public boolean consumeColdStartIntro() {
+        boolean first = !coldStartIntroConsumed;
+        coldStartIntroConsumed = true;
+        return first;
+    }
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network network) {
             TransportRouteCache.clear();

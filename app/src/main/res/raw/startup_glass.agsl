@@ -1,0 +1,87 @@
+// A transient oil dome reveals the mark beneath it, following the original
+// Made by Sound optical principle. Its circular front flattens away completely.
+uniform shader mark;
+uniform float radius;
+uniform float2 viewport;
+uniform float phase;
+
+float square(float x) { return x * x; }
+float fourth(float x) { return square(square(x)); }
+
+float envelope() {
+    return smoothstep(.08, .24, phase) * (1.0 - smoothstep(.52, .99, phase));
+}
+
+float boundary(float2 p) {
+    float distance = length(p) - radius;
+    float front = 113.0 * smoothstep(.10, .92, phase);
+    float lateral = length(p);
+    float crest = exp(-square((lateral - front) / 12.0));
+    return distance - 1.3 * envelope() * crest * cos((lateral - front) * .24);
+}
+
+float surface(float2 p) {
+    float depth = max(0.0, -boundary(p));
+    float section = clamp(depth / max(1.0, radius), 0.0, 1.0);
+    float crown = sqrt(max(0.0, section * (2.0 - section)));
+    float dome = (1.0 - smoothstep(.06, .86, phase)) * 22.0;
+    float mound = exp(-square(length(p) / max(10.0, radius * .9)));
+    float front = 113.0 * smoothstep(.10, .92, phase);
+    float radial = length(p);
+    float wave = exp(-square((radial - front) / 13.0))
+        * cos((radial - front) * .28) * envelope() * 4.4;
+    return max(0.0, dome * mound * crown + wave * smoothstep(0.0, 3.0, depth));
+}
+
+float3 studio(float3 ray) {
+    float softbox = exp(-fourth((ray.x + .47) / .33) - fourth((ray.y + .43) / .65));
+    float strip = exp(-square((ray.x - .64) / .15) - fourth((ray.y - .1) / .85));
+    float roof = exp(-square((ray.y + .82) / .13));
+    return float3(.16, .19, .25) + softbox * float3(.75, .79, .84)
+        + strip * float3(.82, .84, .89) + roof * float3(.27, .33, .46);
+}
+
+float3 backdrop(float2 p) {
+    float y = clamp(.5 + p.y / viewport.y, 0.0, 1.0);
+    return y < .5 ? mix(float3(19, 22, 27), float3(11, 13, 17), y * 2.0) / 255.0
+        : mix(float3(11, 13, 17), float3(7, 8, 12), (y - .5) * 2.0) / 255.0;
+}
+
+half4 main(float2 p) {
+    float d = boundary(p);
+    float cover = 1.0 - smoothstep(-.4, .4, d);
+    float material = 1.0 - smoothstep(.36, .9, phase);
+    if (cover < .001) {
+        float shadow = exp(-max(0.0, boundary(p - float2(0, 2))) / 3.0) * .14 * material;
+        return half4(0, 0, 0, shadow);
+    }
+    const float delta = .32;
+    float2 slope = float2(surface(p + float2(delta, 0)) - surface(p - float2(delta, 0)),
+                          surface(p + float2(0, delta)) - surface(p - float2(0, delta))) / (2.0 * delta);
+    float3 normal = normalize(float3(-slope, 1));
+    float thickness = surface(p);
+    float depth = max(0.0, -d);
+    float fresnel = .035 + .965 * pow(1.0 - normal.z, 5.0);
+    float shoulder = exp(-depth / 1.8);
+    float reflectionWeight = clamp(.018 + fresnel * .72 + shoulder * .26, 0.0, .87);
+    float3 reflection = studio(reflect(float3(0, 0, -1), normal)) * reflectionWeight;
+    float facing = square(max(0.0, dot(normal.xy, normalize(float2(-.55, -.83)))));
+    reflection += float3(.90, .94, 1.0) * (.12 + .7 * facing) * exp(-depth / .65) * .52;
+    float caustic = exp(-square((depth - 2.2) / .9)) * square(max(0.0, normal.y)) * .12;
+    reflection += float3(.78, .86, 1.0) * caustic;
+    float3 ray = refract(float3(0, 0, -1), normal, 1.0 / 1.49);
+    float2 offset = ray.xy / max(.18, -ray.z) * (thickness + 28.0)
+        * (1.0 - smoothstep(.58, .98, phase));
+    // Keep the central dome a magnifier (at most about 2.8x), without
+    // crossing the optical axis and mirroring the whole mark. The travelling
+    // wave still bends the glyphs locally as it reaches their outer strokes.
+    float radial = length(p);
+    float inward = max(0.0, -dot(offset, p / max(radial, .001)));
+    offset *= min(1.0, radial * .64 / max(inward, .001));
+    float3 colour = backdrop(p + offset) * exp(-float3(.003, .004, .006) * thickness)
+        * (1.0 - reflectionWeight) + reflection;
+    half4 ink = mark.eval(p + offset);
+    ink *= cover * smoothstep(.035, .24, phase);
+    float alpha = cover * material * (1.0 - ink.a);
+    return half4(ink.rgb + clamp(colour, float3(0), float3(1)) * alpha, ink.a + alpha);
+}
