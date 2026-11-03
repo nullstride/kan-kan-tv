@@ -2,6 +2,6 @@
 <!-- Only geometry belongs here. Appearance comes from the shared, evolving theme. -->
 <androidx.appcompat.widget.AppCompatButton xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.BjUnicomIptv.HudButton"
-    android:layout_width="wrap_content" android:layout_height="48dp"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
     android:minWidth="48dp" android:minHeight="48dp"
-    android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:textSize="14sp" />
+    android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:textSize="16sp" />

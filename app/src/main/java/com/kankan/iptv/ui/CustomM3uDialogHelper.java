@@ -444,10 +444,13 @@ public class CustomM3uDialogHelper {
 
     private void configurePhonePage(View view) {
         android.widget.LinearLayout header = view.findViewById(R.id.m3u_phone_header);
-        android.widget.LinearLayout actions = view.findViewById(R.id.m3u_stage_actions);
+        android.view.ViewGroup actions = view.findViewById(R.id.m3u_stage_actions);
+        View tabs = view.findViewById(R.id.m3u_phone_tabs);
+        AdaptiveViews.move(tabs, header, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         Button back = activeDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         AdaptiveViews.move(back, header, new android.widget.LinearLayout.LayoutParams(
-                AdaptiveViews.dp(activity,44), AdaptiveViews.dp(activity,44)));
+                AdaptiveViews.dp(activity,48), AdaptiveViews.dp(activity,48)));
         header.removeView(back);
         header.addView(back, 0);
         PhoneSettingsUi.back(back, "返回频道管理");
@@ -455,9 +458,10 @@ public class CustomM3uDialogHelper {
         for (int which : new int[]{AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_POSITIVE}) {
             Button button = activeDialog.getButton(which);
             AdaptiveViews.move(button, actions, new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, AdaptiveViews.dp(activity,44)));
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             button.setText(which == AlertDialog.BUTTON_POSITIVE ? "返回设置，待应用" : "合并暂存");
-            button.setTextSize(12);
+            button.setTextSize(16);
+            button.setMinHeight(AdaptiveViews.dp(activity,48));
             button.setMinWidth(0);
             AdaptiveViews.padding(button,10,0);
             button.setBackgroundTintList(null);
@@ -466,7 +470,7 @@ public class CustomM3uDialogHelper {
             button.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
                     activity, R.color.control_text));
             button.setSelected(which == AlertDialog.BUTTON_POSITIVE);
-            AdaptiveViews.margin(button, 8, 0, 0, 0);
+            AdaptiveViews.margin(button, 0, 0, 0, 0);
         }
         Button contentTab = view.findViewById(R.id.m3u_tab_content);
         Button reportTab = view.findViewById(R.id.m3u_tab_report);

@@ -29,7 +29,7 @@ final class AdaptiveScannerFields {
         String[] choices = {"网段组播扫描", "内置频道巡检", "脚本扫描"};
         int[] modes = {R.id.rb_mode_dynamic_subnet, R.id.rb_mode_check_playlist, R.id.rb_mode_shell_script};
         Button selector = AdaptiveViews.action(content, R.id.phone_scan_mode, choices[0]);
-        selector.setTextSize(12);
+        selector.setTextSize(16);
         selector.setOnClickListener(v -> {
             int selected = 0;
             for (int i = 0; i < modes.length; i++) if (mode.getCheckedRadioButtonId() == modes[i]) selected = i;
@@ -48,24 +48,29 @@ final class AdaptiveScannerFields {
             cell.setPadding(0, 0, AdaptiveViews.dp(panel.getContext(), 12), AdaptiveViews.dp(panel.getContext(), 8));
             TextView label = new TextView(panel.getContext());
             label.setText(labels[i]);
-            label.setTextSize(11);
+            label.setTextSize(14);
             label.setTextColor(panel.getResources().getColor(R.color.text_secondary));
             cell.addView(label);
             View field = fields[i];
             if (field.getParent() != null) ((ViewGroup) field.getParent()).removeView(field);
             LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, AdaptiveViews.dp(panel.getContext(), 44));
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             fieldParams.topMargin = AdaptiveViews.dp(panel.getContext(), 4);
             cell.addView(field, fieldParams);
-            AdaptiveViews.textSize(field, 12);
-            if (field instanceof TextView) ((TextView) field).setSingleLine(true);
+            field.setMinimumHeight(AdaptiveViews.dp(panel.getContext(), 48));
+            AdaptiveViews.textSize(field, 16);
+            if (field instanceof android.widget.EditText) ((TextView) field).setSingleLine(true);
             grid.addView(cell);
         }
         AdaptiveViews.move(fullPorts, content, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, AdaptiveViews.dp(panel.getContext(), 40)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         fullPorts.setText("全端口扫描（耗时较长）");
+        fullPorts.setTextSize(16);
+        fullPorts.setMinimumHeight(AdaptiveViews.dp(panel.getContext(), 48));
         panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            int columns = r - l < AdaptiveViews.dp(panel.getContext(), 570) ? 2 : 3;
+            int minimum = AdaptiveViews.dp(panel.getContext(), Math.round(220
+                    * Math.max(1f, panel.getResources().getConfiguration().fontScale / 1.3f)));
+            int columns = Math.max(1, Math.min(3, (r - l) / minimum));
             if (grid.getColumnCount() == columns) return;
             grid.setColumnCount(Math.max(columns, grid.getColumnCount()));
             // Clear old specs before reducing the column count.

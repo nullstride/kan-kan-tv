@@ -24,6 +24,33 @@ import com.kankan.iptv.R;
 final class PhoneSettingsUi {
     private PhoneSettingsUi() { }
 
+    static void readableRows(View view) {
+        if (view instanceof android.widget.LinearLayout) {
+            android.widget.LinearLayout row = (android.widget.LinearLayout) view;
+            if (view.getResources().getConfiguration().fontScale >= 1.5f
+                    && row.getOrientation() == android.widget.LinearLayout.HORIZONTAL
+                    && row.getChildCount() == 2 && row.getChildAt(0) instanceof TextView
+                    && row.getChildAt(1) instanceof TextView
+                    && ((android.widget.LinearLayout.LayoutParams) row.getChildAt(0).getLayoutParams()).weight > 0) {
+                row.setOrientation(android.widget.LinearLayout.VERTICAL);
+                row.setGravity(Gravity.START);
+                for (int i = 0; i < 2; i++) {
+                    View child = row.getChildAt(i);
+                    android.widget.LinearLayout.LayoutParams p = (android.widget.LinearLayout.LayoutParams) child.getLayoutParams();
+                    p.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    p.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    p.weight = 0;
+                    if (i == 1) p.topMargin = AdaptiveViews.dp(view.getContext(), 6);
+                    child.setLayoutParams(p);
+                }
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) readableRows(group.getChildAt(i));
+        }
+    }
+
     static void roundedButtons(View view) {
         if (view instanceof Button && view.getId() != R.id.btn_phone_settings_back) roundedBackground(view);
         if (view instanceof ViewGroup) {
@@ -106,7 +133,7 @@ final class PhoneSettingsUi {
         android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         PhonePages.panel(activity, dialog, panel,
                 Math.min(AdaptiveViews.dp(activity, 460), metrics.widthPixels - AdaptiveViews.dp(activity, 24)),
-                Math.min(AdaptiveViews.dp(activity, region == null ? 480 : 350), metrics.heightPixels - AdaptiveViews.dp(activity, 24)));
+                Math.min(AdaptiveViews.dp(activity, region == null ? 480 : 420), metrics.heightPixels - AdaptiveViews.dp(activity, 24)));
         activity.bindDialogGlass(panel);
     }
 }

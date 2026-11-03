@@ -27,7 +27,7 @@ final class AdaptiveNumpad {
                 AdaptiveViews.dp(view.getContext(),44)));
         TextView title = view.findViewById(R.id.numpad_title);
         AdaptiveViews.move(title, heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        title.setTextSize(13);
+        title.setTextSize(20);
         Button close = AdaptiveViews.action(heading, R.id.btn_numpad_close, "×");
         close.setTextSize(22);
         close.setContentDescription("关闭数字选台");
@@ -42,13 +42,14 @@ final class AdaptiveNumpad {
         TextView match = view.findViewById(R.id.tv_numpad_preview);
         match.setSingleLine(false);
         match.setMaxLines(2);
-        match.setTextSize(12);
+        match.setTextSize(14);
         match.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Button go = view.findViewById(R.id.btn_numpad_go);
         ViewGroup lastRow = (ViewGroup) go.getParent();
-        AdaptiveViews.move(go, summary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AdaptiveViews.dp(view.getContext(),44)));
+        AdaptiveViews.move(go, summary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        go.setMinimumHeight(AdaptiveViews.dp(view.getContext(),48));
         go.setText("立即播放");
-        go.setTextSize(13);
+        go.setTextSize(16);
         AdaptiveViews.margin(go, 0, 6, 12, 0);
         Button clear = AdaptiveViews.action(lastRow, R.id.btn_numpad_clear, "清空");
         lastRow.addView(clear, 0, new LinearLayout.LayoutParams(0, AdaptiveViews.dp(view.getContext(),48), 1));

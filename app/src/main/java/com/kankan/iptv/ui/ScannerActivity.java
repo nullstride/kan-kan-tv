@@ -175,10 +175,11 @@ public class ScannerActivity extends AppCompatActivity {
         root.setPadding(dp(28), 0, dp(22), dp(12));
         ViewGroup topBar = findViewById(R.id.scanner_top_bar);
         AdaptiveViews.padding(topBar, 0, 0);
-        AdaptiveViews.height(topBar, 62);
+        AdaptiveViews.height(topBar, ViewGroup.LayoutParams.WRAP_CONTENT);
+        topBar.setMinimumHeight(dp(56));
         AdaptiveViews.compactButton(findViewById(R.id.btn_scanner_back), "返回");
         AdaptiveViews.compactButton(findViewById(R.id.btn_export_m3u), "导出");
-        AdaptiveViews.textSize(topBar.getChildAt(1), 17);
+        AdaptiveViews.textSize(topBar.getChildAt(1), 20);
         LinearLayout body = findViewById(R.id.scanner_body);
         body.setOrientation(LinearLayout.VERTICAL);
         AdaptiveViews.margin(body, 0, 4, 0, 0);
@@ -193,8 +194,8 @@ public class ScannerActivity extends AppCompatActivity {
         LinearLayout tabs = new LinearLayout(this);
         Button parametersTab = AdaptiveViews.action(tabs, R.id.btn_scan_parameters, getString(R.string.scan_parameters));
         Button resultsTab = AdaptiveViews.action(tabs, R.id.btn_scan_results, getString(R.string.scan_results));
-        tabs.addView(parametersTab, AdaptiveViews.weighted(dp(40)));
-        tabs.addView(resultsTab, AdaptiveViews.weighted(dp(40)));
+        tabs.addView(parametersTab, AdaptiveViews.weighted(ViewGroup.LayoutParams.WRAP_CONTENT));
+        tabs.addView(resultsTab, AdaptiveViews.weighted(ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(tabs, 1);
         Runnable showParameters = () -> {
             params.setVisibility(View.VISIBLE);
@@ -213,7 +214,7 @@ public class ScannerActivity extends AppCompatActivity {
         // Start/Stop stay visible while viewing results, and their original listeners are reused.
         LinearLayout scanActions = (LinearLayout) btnStartScan.getParent();
         AdaptiveViews.move(scanActions, root, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AdaptiveViews.margin(scanActions, 0, 4, 0, 0);
         phoneResultActions = AdaptiveViews.action(scanActions, R.id.btn_scan_result_actions,
                 getString(R.string.scan_result_actions));
@@ -225,7 +226,7 @@ public class ScannerActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         scanActions.removeView(tvProgressLabel);
         scanActions.addView(tvProgressLabel, 0);
-        btnStartScan.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+        btnStartScan.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tvProgressLabel.setText("未开始");
         AdaptiveViews.move(pbProgress, root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)));
         root.removeView(pbProgress);
@@ -234,14 +235,16 @@ public class ScannerActivity extends AppCompatActivity {
                 etScanSubnet, etScanUdpxy, etScanStart, etScanEnd, etScanTimeout);
         AdaptiveViews.compactButton(btnStartScan, "开始扫描");
         AdaptiveViews.compactButton(btnStopScan, "停止");
-        tvProgressLabel.setTextSize(12);
+        tvProgressLabel.setTextSize(14);
         tvProgressLabel.setMaxLines(2);
         tvProgressLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tvStatsSummary.setTextSize(11);
+        tvStatsSummary.setTextSize(16);
+        tvStatsSummary.setLineSpacing(dp(4), 1f);
         AdaptiveViews.padding(tvStatsSummary, 6, 4);
         AdaptiveViews.margin(tvStatsSummary, 0, 4, 0, 0);
         AdaptiveViews.margin(svLog, 0, 4, 0, 0);
-        tvConsoleLog.setTextSize(10);
+        tvConsoleLog.setTextSize(14);
+        tvConsoleLog.setLineSpacing(dp(4), 1f);
         showParameters.run();
     }
 

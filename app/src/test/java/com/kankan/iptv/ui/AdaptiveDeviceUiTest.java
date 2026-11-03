@@ -136,6 +136,33 @@ public class AdaptiveDeviceUiTest {
         }
     }
 
+    @Test @Config(qualifiers = "sw320dp-w640dp-h320dp-land-mdpi")
+    public void enlargedPlaylistLabelsWrapWithoutClippingActionsOrRemovingTheEditor() {
+        try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class).setup()) {
+            MainActivity activity = life.get();
+            android.content.res.Resources resources = activity.getResources();
+            Configuration config = new Configuration(resources.getConfiguration());
+            config.fontScale = 2f;
+            android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+            metrics.setTo(resources.getDisplayMetrics());
+            metrics.scaledDensity = metrics.density * 2f;
+            resources.updateConfiguration(config, metrics);
+            activity.showCustomM3uDialog();
+            AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+            View root = (View) dialog.findViewById(R.id.m3u_phone_header).getParent();
+            layout(root, 640, 320);
+            for (int id : new int[]{R.id.btn_inspect_m3u_content, R.id.btn_probe_m3u_streams,
+                    android.R.id.button1, android.R.id.button3}) {
+                android.widget.TextView action = dialog.findViewById(id);
+                fits(root, action);
+                assertTrue("Action label is clipped", action.getLayout().getHeight()
+                        <= action.getHeight() - action.getCompoundPaddingTop() - action.getCompoundPaddingBottom());
+            }
+            assertTrue(dialog.findViewById(R.id.m3u_content_panel).getHeight() >= 48);
+            assertTrue(dialog.findViewById(R.id.et_custom_m3u_content).getHeight() >= 80);
+        }
+    }
+
     @Test @Config(qualifiers = "sw800dp-w1280dp-h800dp-land-mdpi")
     public void tabletUsesTouchLayoutAndRetainsItsDualColumnScanner() {
         try (ActivityController<MainActivity> lifecycle = Robolectric.buildActivity(MainActivity.class).setup()) {

@@ -62,9 +62,9 @@ public final class AdaptiveViews {
         t.setMinimumWidth(0);
         t.setMinHeight(dp(t.getContext(), 48));
         t.setMinimumHeight(dp(t.getContext(), 48));
-        t.setTextSize(13);
+        t.setTextSize(16);
         padding(t, 10, 0);
-        height(t, 48);
+        height(t, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     static void compactButton(View v, CharSequence text) {
@@ -80,35 +80,34 @@ public final class AdaptiveViews {
         LinearLayout line = (LinearLayout) row;
         TextView name = row.findViewById(R.id.tv_item_channel_name);
         View status = row.findViewById(R.id.tv_item_status_badge);
-        View favorite = row.findViewById(R.id.tv_item_fav);
         row.findViewById(R.id.tv_item_res_badge).setVisibility(View.GONE);
-        line.getChildAt(1).setVisibility(View.GONE);
-        move(name, line, weighted(ViewGroup.LayoutParams.WRAP_CONTENT));
-        move(favorite, line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        move(status, line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        padding(row, 9, 5);
-        height(row, 45);
-        row.setMinimumHeight(dp(row.getContext(), 45));
-        margin(row, 0, 0, 0, 2);
-        name.setTextSize(13);
-        margin(name, 9, 0, 6, 0);
+        // Keep name and metadata in separate lines so larger type has its own width.
+        ViewGroup details = (ViewGroup) line.getChildAt(1);
+        details.setVisibility(View.VISIBLE);
+        row.findViewById(R.id.tv_item_multicast_addr).setVisibility(View.GONE);
+        padding(row, 12, 8);
+        height(row, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row.setMinimumHeight(dp(row.getContext(), 56));
+        margin(row, 0, 0, 0, 4);
+        name.setTextSize(17);
+        name.setSingleLine(false);
+        name.setMaxLines(2);
+        name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         TextView num = row.findViewById(R.id.tv_item_channel_num);
-        num.setLayoutParams(new LinearLayout.LayoutParams(dp(row.getContext(), 25), ViewGroup.LayoutParams.WRAP_CONTENT));
+        num.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        num.setMinWidth(dp(row.getContext(), 34));
         num.setBackgroundResource(android.R.color.transparent);
-        num.setTextSize(11);
-        textSize(status, 10);
+        num.setTextSize(14);
+        textSize(status, 14);
     }
     public static void categoryTab(View tab) {
         if (!DeviceUi.isPhone(tab.getContext())) return;
         compactButton(tab);
-        height(tab, 36);
-        ((TextView) tab).setMinHeight(0);
-        tab.setMinimumHeight(0);
-        textSize(tab, 12);
-        padding(tab, 10, 0);
+        textSize(tab, 14);
+        padding(tab, 12, 4);
     }
+
     static LinearLayout.LayoutParams weighted(int height) {
         return new LinearLayout.LayoutParams(0, height, 1);
     }
