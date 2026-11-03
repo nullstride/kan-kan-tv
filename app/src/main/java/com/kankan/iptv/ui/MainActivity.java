@@ -1086,6 +1086,7 @@ public class MainActivity extends AppCompatActivity {
         }
         playbackFailed = false;
         channelSwitchPending = isChannelSwitch;
+        updateWaitingState();
         // Keep the current playback layer visible while the reused player connects to the new stream.
         // First launch and playback failure already own the preview backdrop's visibility.
         ((TextView) findViewById(R.id.tv_playback_status)).setText(
@@ -1707,7 +1708,14 @@ public class MainActivity extends AppCompatActivity {
     private void showPreviewBackdrop(boolean visible) {
         findViewById(R.id.preview_backdrop).setVisibility(visible ? View.VISIBLE : View.GONE);
         findViewById(R.id.preview_label).setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) updateWaitingState();
         if (videoGlass != null) videoGlass.clear();
+    }
+
+    private void updateWaitingState() {
+        ((TextView) findViewById(R.id.tv_waiting_state)).setText(playbackFailed
+                ? R.string.waiting_unavailable : currentChannel == null
+                ? R.string.waiting_for_source : R.string.waiting_for_picture);
     }
 
     private int dp(int value) {

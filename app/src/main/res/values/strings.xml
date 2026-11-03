@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">看看电视</string>
+    <string name="waiting_for_picture">等待播放</string>
+    <string name="waiting_for_source">选择节目源，开始观看</string>
+    <string name="waiting_unavailable">暂时无法播放</string>
+    <string name="waiting_connecting">正在连接频道</string>
     <string name="scanner_title">组播地址动态扫描与巡检 (check_iptv_m3u.sh)</string>
 
     <!-- Player & HUD -->

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/preview_label"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:layout_gravity="center" android:translationY="@dimen/waiting_identity_offset"
+    android:orientation="vertical" android:gravity="center"
+    android:importantForAccessibility="no">
+
+    <ImageView android:layout_width="160dp" android:layout_height="56dp"
+        android:src="@drawable/ic_launcher_foreground" android:scaleType="centerCrop"
+        android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:text="@string/app_name"
+        android:textColor="#F2F5FC" android:textSize="22sp"
+        android:fontFamily="sans-serif-medium" android:includeFontPadding="false" />
+    <TextView android:id="@+id/tv_waiting_state"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:text="@string/waiting_for_picture"
+        android:textColor="#B8C8E3" android:textSize="13sp"
+        android:includeFontPadding="false" android:accessibilityLiveRegion="polite" />
+</LinearLayout>

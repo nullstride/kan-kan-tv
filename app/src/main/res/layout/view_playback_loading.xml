@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/loading_overlay"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:layout_gravity="center" android:translationY="@dimen/waiting_loading_offset"
+    android:layout_marginLeft="28dp" android:layout_marginRight="28dp"
+    android:background="@drawable/bg_md3_hud_surface"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingLeft="18dp" android:paddingRight="18dp"
+    android:paddingTop="12dp" android:paddingBottom="12dp" android:visibility="gone">
+
+    <ProgressBar android:layout_width="18dp" android:layout_height="18dp"
+        android:indeterminateTint="@color/text_primary" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/tv_loading_hint"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="12dp" android:maxWidth="320dp"
+        android:text="@string/waiting_connecting" android:textSize="13sp"
+        android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"
+        android:accessibilityLiveRegion="polite" />
+</LinearLayout>

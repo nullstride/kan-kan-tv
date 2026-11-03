@@ -422,6 +422,8 @@ public class StartupSmokeTest {
         try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
             MainActivity activity = controller.create().start().resume().visible().get();
             assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.preview_backdrop).getVisibility());
+            android.widget.TextView waiting = activity.findViewById(R.id.tv_waiting_state);
+            assertEquals("等待播放", waiting.getText().toString());
             IjkVideoView video = activity.findViewById(R.id.ijk_video_view);
             IMediaPlayer.OnInfoListener info = ReflectionHelpers.getField(video, "mOnInfoListener");
             info.onInfo(null, IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0);
@@ -432,6 +434,9 @@ public class StartupSmokeTest {
             error.onError(null, 1, -1);
             assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.preview_backdrop).getVisibility());
             assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.preview_label).getVisibility());
+            assertEquals("暂时无法播放", waiting.getText().toString());
+            activity.findViewById(R.id.btn_reload_stream).performClick();
+            assertEquals("等待播放", waiting.getText().toString());
         }
     }
 
