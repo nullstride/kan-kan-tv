@@ -4,7 +4,7 @@ Requires Pillow, fontTools and aggdraw. Chinese fonts are used locally only.
 """
 from pathlib import Path
 import sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import BoundsPen
@@ -17,18 +17,8 @@ BRAND = ROOT / "docs/brand"
 FONT = sys.argv[1] if len(sys.argv) > 1 else "C:/Windows/Fonts/msyh.ttc"
 BG = "#141519"
 ANDROID = "http://schemas.android.com/apk/res/android"
-# A shared material in mark coordinates: color gathers at the lower edge,
-# while the upper face stays pearl white. Every output uses these same stops.
-IRIDESCENT = [(0, "#AB8BFA"), (0.22, "#8ABEFF"), (0.43, "#7EDDD5"),
-              (0.60, "#D9EC94"), (0.72, "#FFBB80"), (0.86, "#FFA4B1"),
-              (1, "#DEA0DD")]
-PEARL = [(0, "#FFFFFF"), (0.28, "#FFFFFFFA"), (0.52, "#FFFFFFB3"),
-         (0.76, "#FFFFFF3D"), (1, "#FFFFFF05")]
-EDGE = [(0, "#FFFFFFDE"), (0.60, "#FFFFFF80"), (1, "#FFFFFF52")]
-COLOR_AXIS = ((22, 54), (88, 54))
-PEARL_AXIS = ((54, 39), (54, 70))
-EDGE_AXIS = ((54, 38), (54, 70))
-EDGE_WIDTH = 0.45
+# A single silver-white fill keeps the mark crisp at phone launcher sizes.
+MARK_COLOR = "#F8F9FC"
 # Established, optically centered play + tv outlines, preserved as paths so
 # regenerating the color material never substitutes a locally installed font.
 MARK = 'M22.939794921875 38.549609375Q21.939794921875 37.949609375 21.939794921875 39.549609375V63.549609375Q21.939794921875 65.149609375 23.439794921875 64.249609375L41.439794921875 53.249609375000006Q42.939794921875 52.349609375 41.439794921875 51.449609375L22.939794921875 38.549609375ZM62.472509765625 69.28642578125Q60.845556640625 70.09990234375 58.189794921875 70.09990234375Q51.059912109375 70.09990234375 51.059912109375 63.25712890625V49.4041015625H46.968603515625V45.049609375H51.059912109375V39.37919921875L56.610693359375 37.80009765625V45.049609375H62.472509765625V49.4041015625H56.610693359375V61.6541015625Q56.610693359375 63.83134765625 57.400244140625 64.764453125Q58.189794921875 65.69755859375 60.032080078125 65.69755859375Q61.443701171875 65.69755859375 62.472509765625 64.88408203125V69.28642578125ZM87.760205078125 45.049609375 78.285595703125 69.549609375H72.280224609375L63.260205078125 45.049609375H69.289501953125L74.720654296875 62.18046875Q75.342724609375 64.07060546875 75.486279296875 65.4822265625H75.558056640625Q75.773388671875 63.71171875 76.227978515625 62.276171875L81.922314453125 45.049609375H87.760205078125Z'
@@ -48,28 +38,18 @@ def gradient_xml(colors, start, end, attr="fillColor"):
             f'android:endX="{end[0]}" android:endY="{end[1]}">{items}</gradient></aapt:attr>')
 
 
-def vector(scale, tile=False, mono=False):
+def vector(scale, tile=False):
     offset = 54 * (1-scale)
     background = ('<path android:pathData="M24,0 H84 Q108,0 108,24 V84 Q108,108 84,108 H24 Q0,108 0,84 V24 Q0,0 24,0 Z">'
                   + gradient_xml([(0, "#303135"), (0.56, "#16171B"), (1, "#07080B")], (0, 0), (0, 108))
                   + '</path>' if tile else "")
-    paths = (f'<path android:fillColor="#F8F9FC" android:pathData="{MARK}"/>' if mono else
-             f'<path android:pathData="{MARK}">{gradient_xml(IRIDESCENT, *COLOR_AXIS)}</path>\n'
-             f'<path android:pathData="{MARK}">{gradient_xml(PEARL, *PEARL_AXIS)}</path>\n'
-             f'<path android:fillColor="#00000000" android:strokeWidth="{EDGE_WIDTH}" android:strokeLineJoin="round" android:pathData="{MARK}">'
-             f'{gradient_xml(EDGE, *EDGE_AXIS, attr="strokeColor")}</path>')
+    paths = f'<path android:fillColor="{MARK_COLOR}" android:pathData="{MARK}"/>'
     return (f'<?xml version="1.0" encoding="utf-8"?>\n'
             f'<vector xmlns:android="{ANDROID}" xmlns:aapt="http://schemas.android.com/aapt" '
             'android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n'
             f'{background}<group android:scaleX="{scale}" android:scaleY="{scale}" '
             f'android:translateX="{offset:.4f}" android:translateY="{offset:.4f}">\n'
             f'{paths}\n</group>\n</vector>')
-
-
-def svg_gradient(name, colors, start, end):
-    stops = ''.join(f'<stop offset="{o}" stop-color="{c[:7]}" stop-opacity="{int(c[7:], 16)/255 if len(c) == 9 else 1}"/>' for o, c in colors)
-    return (f'<linearGradient id="{name}" gradientUnits="userSpaceOnUse" '
-            f'x1="{start[0]}" y1="{start[1]}" x2="{end[0]}" y2="{end[1]}">{stops}</linearGradient>')
 
 
 def svg(mask="rounded", adaptive=False):
@@ -83,23 +63,18 @@ def svg(mask="rounded", adaptive=False):
             '<title>看看电视</title><defs>'
             '<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#303135"/>'
             '<stop offset="0.56" stop-color="#16171B"/><stop offset="1" stop-color="#07080B"/></linearGradient>'
-            f'{svg_gradient("color", IRIDESCENT, *COLOR_AXIS)}'
-            f'{svg_gradient("pearl", PEARL, *PEARL_AXIS)}'
-            f'{svg_gradient("edge", EDGE, *EDGE_AXIS)}'
             f'<clipPath id="mask">{shape}</clipPath></defs>'
             f'<g clip-path="url(#mask)"><rect width="108" height="108" fill="url(#bg)"/>'
             f'<g transform="translate({offset} {offset}) scale({scale})">'
-            f'<path d="{MARK}" fill="url(#color)"/>'
-            f'<path d="{MARK}" fill="url(#pearl)"/>'
-            f'<path d="{MARK}" fill="none" stroke="url(#edge)" stroke-width="{EDGE_WIDTH}" stroke-linejoin="round"/></g>'
+            f'<path d="{MARK}" fill="{MARK_COLOR}"/></g>'
             '</g></svg>')
 
 
 def main():
     ImageFont.truetype(FONT, 32)
     BRAND.mkdir(parents=True, exist_ok=True)
-    # Bitmap fallback keeps the same colors on Android 5/6, whose platform
-    # VectorDrawable cannot render gradient fills. Android 7+ uses vectors.
+    # Bitmap fallback keeps the graphite background on Android 5/6, whose
+    # platform VectorDrawable cannot render gradients. Android 7+ uses vectors.
     fallback = (f'<?xml version="1.0" encoding="utf-8"?>\n<bitmap xmlns:android="{ANDROID}" '
                 'android:src="@drawable/ic_launcher_legacy" android:gravity="fill" android:filter="true"/>')
     write("app/src/main/res/drawable/ic_launcher.xml", fallback)
@@ -107,7 +82,7 @@ def main():
     write("app/src/main/res/drawable-v24/ic_launcher.xml", vector(0.88, tile=True))
     write("app/src/main/res/mipmap-anydpi-v24/ic_launcher.xml", vector(0.88, tile=True))
     write("app/src/main/res/drawable/ic_launcher_foreground.xml", vector(0.68))
-    write("app/src/main/res/drawable/ic_launcher_monochrome.xml", vector(0.68, mono=True))
+    write("app/src/main/res/drawable/ic_launcher_monochrome.xml", vector(0.68))
     write("app/src/main/res/drawable/ic_launcher_background.xml",
           f'<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="{ANDROID}" android:shape="rectangle">'
           '<gradient android:angle="270" android:startColor="#303135" android:centerColor="#16171B" android:endColor="#07080B"/></shape>')
@@ -180,22 +155,10 @@ def mark_mask(size, scale, center=None, unit=None):
 
 
 def paint_mark(canvas, scale, center=None, unit=None):
-    unit = unit or canvas.width/108*scale
-    cx, cy = center or (canvas.width/2, canvas.height/2)
-    alpha = mark_mask(canvas.size, scale, center=(cx, cy), unit=unit)
-
-    def layer(colors, axis, mask):
-        points = [((cx+(x-54)*unit)/canvas.width, (cy+(y-54)*unit)/canvas.height) for x, y in axis]
-        paint = ramp(canvas.size, colors, *points)
-        paint.putalpha(ImageChops.multiply(paint.getchannel("A"), mask))
-        canvas.alpha_composite(paint)
-
-    layer(IRIDESCENT, COLOR_AXIS, alpha)
-    layer(PEARL, PEARL_AXIS, alpha)
-    radius = max(1, round(EDGE_WIDTH*unit/2))
-    edge = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(radius*2+1)),
-                               alpha.filter(ImageFilter.MinFilter(radius*2+1)))
-    layer(EDGE, EDGE_AXIS, edge)
+    alpha = mark_mask(canvas.size, scale, center=center, unit=unit)
+    paint = Image.new("RGBA", canvas.size, MARK_COLOR)
+    paint.putalpha(alpha)
+    canvas.alpha_composite(paint)
 
 
 def icon(size, mask="rounded", adaptive=False):
@@ -250,8 +213,8 @@ def render_outputs():
         im = icon(size, "circle", adaptive=True)
         sheet.paste(im, (x, 150), im)
     sheet.paste(banner.resize((480, 270), Image.Resampling.LANCZOS), (42, 330))
-    d.text((570, 366), "石墨黑 · 珠光虹彩", font=title, fill="#1D1D1F")
-    d.text((570, 415), "紫蓝、薄荷绿、粉橙渐变", font=small, fill="#6E6E73")
+    d.text((570, 366), "石墨黑 · 银白字标", font=title, fill="#1D1D1F")
+    d.text((570, 415), "纯色字标，清晰简洁", font=small, fill="#6E6E73")
     d.text((570, 452), "与深色玻璃 UI 保持一致", font=small, fill="#6E6E73")
     sheet.save(BRAND / "preview.png")
 
