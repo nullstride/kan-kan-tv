@@ -37,8 +37,21 @@ float3 studio(float3 ray) {
     float softbox = exp(-fourth((ray.x + .47) / .33) - fourth((ray.y + .43) / .65));
     float strip = exp(-square((ray.x - .64) / .15) - fourth((ray.y - .1) / .85));
     float roof = exp(-square((ray.y + .82) / .13));
-    return float3(.16, .19, .25) + softbox * float3(.75, .79, .84)
-        + strip * float3(.82, .84, .89) + roof * float3(.27, .33, .46);
+    // A dark environment with bright, shaped sources gives a clear interior,
+    // a sharp specular core and a softer shoulder instead of a grey wash.
+    return float3(.055, .062, .08) + softbox * float3(1.12, 1.16, 1.22)
+        + strip * float3(.92, .98, 1.08) + roof * float3(.24, .29, .38);
+}
+
+float2 bend(float3 normal, float pathLength, float index) {
+    float3 ray = refract(float3(0, 0, -1), normal, 1.0 / index);
+    return ray.xy / max(.18, -ray.z) * pathLength;
+}
+
+float refractiveIndex(float wavelength, float strength) {
+    // A compact Cauchy model, with exaggerated dispersion on steep moving
+    // slopes so thin spectral fringes remain visible at phone display sizes.
+    return 1.49 + .075 * strength * (1.0 / square(wavelength) - 2.8795);
 }
 
 float3 backdrop(float2 p) {
@@ -48,6 +61,9 @@ float3 backdrop(float2 p) {
 }
 
 half4 main(float2 p) {
+    // The settled frame is the source itself: no residual tint, spectral
+    // averaging or glass layer, and one texture lookup during the exit fade.
+    if (phase >= .98) return mark.eval(p);
     float d = boundary(p);
     float cover = 1.0 - smoothstep(-.4, .4, d);
     float material = 1.0 - smoothstep(.36, .9, phase);
@@ -65,13 +81,19 @@ half4 main(float2 p) {
     float shoulder = exp(-depth / 1.8);
     float reflectionWeight = clamp(.018 + fresnel * .72 + shoulder * .26, 0.0, .87);
     float3 reflection = studio(reflect(float3(0, 0, -1), normal)) * reflectionWeight;
+    float tilt = length(normal.xy) / max(.15, normal.z);
+    float ringLight = exp(-square((tilt - .72) / .24)) * smoothstep(.10, .45, tilt);
+    // The broad ring reflection picks out the changing wave curvature; the
+    // narrow contact glint below it supplies a distinct, polished bright edge.
+    reflection += float3(.82, .91, 1.0) * ringLight * (.075 + .22 * envelope());
     float facing = square(max(0.0, dot(normal.xy, normalize(float2(-.55, -.83)))));
     reflection += float3(.90, .94, 1.0) * (.12 + .7 * facing) * exp(-depth / .65) * .52;
     float caustic = exp(-square((depth - 2.2) / .9)) * square(max(0.0, normal.y)) * .12;
-    reflection += float3(.78, .86, 1.0) * caustic;
-    float3 ray = refract(float3(0, 0, -1), normal, 1.0 / 1.49);
-    float2 offset = ray.xy / max(.18, -ray.z) * (thickness + 28.0)
-        * (1.0 - smoothstep(.58, .98, phase));
+    reflection += float3(.78, .86, 1.0) * caustic * 1.55;
+    reflection += float3(.70, .79, .92) * exp(-square((depth - 5.0) / 2.8)) * facing * .055;
+    float settle = 1.0 - smoothstep(.58, .98, phase);
+    float2 rawOffset = bend(normal, thickness + 28.0, 1.49);
+    float2 offset = rawOffset * settle;
     // Keep the central dome a magnifier (at most about 2.8x), without
     // crossing the optical axis and mirroring the whole mark. The travelling
     // wave still bends the glyphs locally as it reaches their outer strokes.
@@ -80,7 +102,25 @@ half4 main(float2 p) {
     offset *= min(1.0, radial * .64 / max(inward, .001));
     float3 colour = backdrop(p + offset) * exp(-float3(.003, .004, .006) * thickness)
         * (1.0 - reflectionWeight) + reflection;
-    half4 ink = mark.eval(p + offset);
+    float slopeEnergy = dot(slope, slope);
+    float dispersion = slopeEnergy / (slopeEnergy + .65)
+        * (.18 + .82 * envelope()) * settle;
+    // Five wavelength samples make the colour part of the refracted mark,
+    // not a painted rainbow ring. Gentle slopes and the settled logo stay white.
+    float2 redShift = bend(normal, thickness + 28.0, refractiveIndex(.68, dispersion)) - rawOffset;
+    float2 amberShift = bend(normal, thickness + 28.0, refractiveIndex(.61, dispersion)) - rawOffset;
+    float2 greenShift = bend(normal, thickness + 28.0, refractiveIndex(.55, dispersion)) - rawOffset;
+    float2 cyanShift = bend(normal, thickness + 28.0, refractiveIndex(.50, dispersion)) - rawOffset;
+    float2 blueShift = bend(normal, thickness + 28.0, refractiveIndex(.45, dispersion)) - rawOffset;
+    half4 red = mark.eval(p + offset + redShift * settle);
+    half4 amber = mark.eval(p + offset + amberShift * settle);
+    half4 green = mark.eval(p + offset + greenShift * settle);
+    half4 cyan = mark.eval(p + offset + cyanShift * settle);
+    half4 blue = mark.eval(p + offset + blueShift * settle);
+    half4 ink = half4(.72 * red.r + .28 * amber.r,
+                     .15 * amber.g + .70 * green.g + .15 * cyan.g,
+                     .30 * cyan.b + .70 * blue.b,
+                     max(max(red.a, amber.a), max(green.a, max(cyan.a, blue.a))));
     ink *= cover * smoothstep(.035, .24, phase);
     float alpha = cover * material * (1.0 - ink.a);
     return half4(ink.rgb + clamp(colour, float3(0), float3(1)) * alpha, ink.a + alpha);

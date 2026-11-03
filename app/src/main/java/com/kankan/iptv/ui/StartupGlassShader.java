@@ -31,8 +31,9 @@ final class StartupGlassShader {
             throw new IllegalStateException("Cannot initialize startup glass", error);
         }
         paint.setShader(shader);
-        // Rasterize the existing pure-color vector once. Refraction only changes
-        // its sampling coordinates; all channels use the same ray, with no rainbow tint.
+        // Rasterize the existing pure-color vector once. During the travelling
+        // wave, wavelengths follow different rays; at rest they share one sample
+        // again, preserving the original silver-white mark exactly.
         Bitmap mark = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888);
         Drawable logo = resources.getDrawable(R.drawable.ic_launcher_foreground, null).mutate();
         logo.setBounds(0, 0, 512, 512);

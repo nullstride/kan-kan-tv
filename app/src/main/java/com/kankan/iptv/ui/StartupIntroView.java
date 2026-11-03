@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -21,6 +22,9 @@ final class StartupIntroView extends View {
     private final Paint background = new Paint();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Shader spectralRim = new SweepGradient(0, 0,
+            new int[]{0xfff5f8ff, 0xff78c5f5, 0xffb299ed, 0xfff5c17c, 0xfff5f8ff},
+            new float[]{0f, .20f, .43f, .72f, 1f});
     private final RectF body = new RectF();
     private final Path clip = new Path();
     private final Drawable logo;
@@ -111,6 +115,15 @@ final class StartupIntroView extends View {
         paint.setColor(0xffa7b5c5);
         paint.setAlpha(Math.round(150 * material));
         canvas.drawOval(body, paint);
+        // Older Android approximates the short-lived optical colour at two
+        // reflected rim segments. The final mark remains the original vector.
+        float colour = smooth(.08f, .24f, phase) * (1f - smooth(.52f, .90f, phase));
+        paint.setShader(spectralRim);
+        paint.setStrokeWidth(1.05f);
+        paint.setAlpha(Math.round(210 * colour));
+        canvas.drawArc(body, -55f, 65f, false, paint);
+        canvas.drawArc(body, 120f, 75f, false, paint);
+        paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
         clip.reset();
         clip.addOval(body, Path.Direction.CW);
