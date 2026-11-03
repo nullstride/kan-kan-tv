@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.text.TextUtils;
+import com.kankan.iptv.repository.SourceCatalog;
 
 /**
  * 播放器与北京 IPTV (联通 / 移动 / 电信) 网络转发配置管理
@@ -32,6 +33,7 @@ public class IptvSettings {
     public static final int PLAYER_UTV = 2;                 // UTVPlayer (基于 ExoPlayer + ProgressiveMediaSource + LoadControl)
 
     private static final String KEY_ISP_PROVIDER = "isp_provider";
+    private static final String KEY_SOURCE_REGION = "source_region";
     private static final String KEY_CUSTOM_M3U_NAME = "custom_m3u_name";
     private static final String KEY_STREAM_MODE = "stream_mode";
     private static final String KEY_UDPXY_ADDR = "udpxy_addr";
@@ -75,6 +77,19 @@ public class IptvSettings {
         return prefs.contains(KEY_ISP_PROVIDER);
     }
 
+    public String getSourceRegion() {
+        String region = prefs.getString(KEY_SOURCE_REGION, SourceCatalog.BEIJING);
+        return region != null ? region : "";
+    }
+
+    /** Region and provider form one choice; old preferences without a region remain Beijing. */
+    public void setSource(String region, int provider) {
+        if (!SourceCatalog.isRegion(region) || provider < 0 || provider > ISP_CUSTOM_M3U)
+            throw new IllegalArgumentException("Unsupported source choice");
+        if (provider == ISP_ALL_MERGED) region = SourceCatalog.BEIJING;
+        prefs.edit().putString(KEY_SOURCE_REGION, region).putInt(KEY_ISP_PROVIDER, provider).apply();
+    }
+
     public String getLastNetworkFingerprint() {
         return prefs.getString("last_network_fingerprint", "");
     }
@@ -103,7 +118,15 @@ public class IptvSettings {
         if (getIspProvider() == ISP_CUSTOM_M3U) {
             return "自定义 M3U (" + getCustomM3uName() + ")";
         }
-        return getIspDisplayName(getIspProvider());
+        return getIspDisplayName(getSourceRegion(), getIspProvider());
+    }
+
+    public static String getIspDisplayName(String region, int provider) {
+        if (provider >= 0 && provider <= 2) {
+            String[] names = {"联通", "移动", "电信"};
+            return SourceCatalog.regionName(region) + names[provider] + " IPTV";
+        }
+        return getIspDisplayName(provider);
     }
 
     public static String getIspDisplayName(int ispProvider) {
@@ -123,7 +146,7 @@ public class IptvSettings {
     }
 
     public String getIspShortName() {
-        return getIspShortName(getIspProvider());
+        return getIspProvider() <= 2 ? getIspDisplayName().replace(" IPTV", "") : getIspShortName(getIspProvider());
     }
 
     public static String getIspShortName(int ispProvider) {
@@ -150,7 +173,11 @@ public class IptvSettings {
     }
 
     public int getStreamMode() {
-        return prefs.getInt(KEY_STREAM_MODE, STREAM_MODE_UDPXY);
+        return prefs.getInt(KEY_STREAM_MODE, STREAM_MODE_LOCAL_PROXY);
+    }
+
+    public boolean hasConfiguredUdpxy() {
+        return prefs.contains(KEY_UDPXY_ADDR) && !prefs.getString(KEY_UDPXY_ADDR, "").trim().isEmpty();
     }
 
     public void setStreamMode(int mode) {
@@ -247,6 +274,7 @@ public class IptvSettings {
 
     public String getLastChannelUrl() {
         int isp = getIspProvider();
+        if (isRegionalSource()) return prefs.getString(regionalKey(KEY_LAST_CHANNEL_URL), "");
         if (isp == ISP_BEIJING_UNICOM) {
             return prefs.getString(KEY_LAST_CHANNEL_URL, "rtp://239.3.1.129:8008");
         }
@@ -259,6 +287,10 @@ public class IptvSettings {
 
     public void setLastChannelUrl(String url) {
         int isp = getIspProvider();
+        if (isRegionalSource()) {
+            prefs.edit().putString(regionalKey(KEY_LAST_CHANNEL_URL), url).apply();
+            return;
+        }
         if (isp == ISP_BEIJING_UNICOM) {
             prefs.edit().putString(KEY_LAST_CHANNEL_URL, url).apply();
         } else {
@@ -302,7 +334,7 @@ public class IptvSettings {
     }
 
     public java.util.Set<String> getFavoriteUrls() {
-        return new java.util.HashSet<>(prefs.getStringSet(KEY_FAVORITES, new java.util.HashSet<>()));
+        return new java.util.HashSet<>(prefs.getStringSet(regionalKey(KEY_FAVORITES), new java.util.HashSet<>()));
     }
 
     public void toggleFavorite(String rawUrl) {
@@ -312,7 +344,15 @@ public class IptvSettings {
         } else {
             set.add(rawUrl);
         }
-        prefs.edit().putStringSet(KEY_FAVORITES, set).apply();
+        prefs.edit().putStringSet(regionalKey(KEY_FAVORITES), set).apply();
+    }
+
+    private boolean isRegionalSource() {
+        return getIspProvider() >= 0 && getIspProvider() <= 2 && !SourceCatalog.BEIJING.equals(getSourceRegion());
+    }
+
+    private String regionalKey(String legacy) {
+        return isRegionalSource() ? legacy + "_" + getSourceRegion() + "_" + getIspProvider() : legacy;
     }
 
     public String getPlayerTypeReportName() {

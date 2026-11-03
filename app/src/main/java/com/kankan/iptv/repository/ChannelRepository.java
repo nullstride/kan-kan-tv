@@ -79,6 +79,7 @@ public class ChannelRepository {
 
     private final Context appContext;
     private final IptvSettings settings;
+    private final SourceCatalog sourceCatalog;
     private final List<IptvChannel> allChannels = new ArrayList<>();
     private final Map<String, IptvChannel> knownMulticastMap = new LinkedHashMap<>();
     private final List<OnChannelsChangedListener> listeners = new CopyOnWriteArrayList<>();
@@ -87,6 +88,7 @@ public class ChannelRepository {
     private ChannelRepository(Context context) {
         this.appContext = context.getApplicationContext();
         this.settings = new IptvSettings(appContext);
+        this.sourceCatalog = new SourceCatalog(appContext);
         reloadChannels();
     }
 
@@ -134,6 +136,8 @@ public class ChannelRepository {
         return lastSavedLocalM3uFile;
     }
 
+    public SourceCatalog getSourceCatalog() { return sourceCatalog; }
+
     public synchronized void reloadChannels() {
         allChannels.clear();
         knownMulticastMap.clear();
@@ -156,6 +160,8 @@ public class ChannelRepository {
             }
         }
 
+        // Group addresses are reused between provinces; Beijing dictionaries must stay in Beijing.
+        if (!SourceCatalog.BEIJING.equals(settings.getSourceRegion())) return;
         // 同时加载联通与电信全量组播字典以便扫描器识别历史频道名称
         for (IptvChannel ch : loadFromAssets(ASSET_UNICOM_ALL)) {
             if (!TextUtils.isEmpty(ch.getMulticastKey()) && !knownMulticastMap.containsKey(ch.getMulticastKey())) {
@@ -173,13 +179,22 @@ public class ChannelRepository {
 
     /** Read a source for settings preview without changing preferences or the active list. */
     public synchronized List<IptvChannel> previewChannels(int ispProvider, boolean includeAll) {
+        return previewChannels(settings.getSourceRegion(), ispProvider, includeAll);
+    }
+
+    public synchronized List<IptvChannel> previewChannels(String region, int ispProvider, boolean includeAll) {
         List<IptvChannel> baseList = new ArrayList<>();
+        if (ispProvider <= 2 && !SourceCatalog.isRegion(region)) return baseList;
         // 若用户曾通过扫描后「立即应用」替换了当前运营商的默认 M3U，则优先直接加载替换后的默认 M3U 内容
-        File appliedDefaultFile = new File(getScanRootDir(), getCustomScannedFileName(ispProvider));
-        List<IptvChannel> appliedDefaultList = loadAppliedDefaultWithIsp(appliedDefaultFile, ispProvider);
+        File appliedDefaultFile = new File(getScanRootDir(), getCustomScannedFileName(region, ispProvider));
+        List<IptvChannel> appliedDefaultList = loadAppliedDefaultWithIsp(appliedDefaultFile, region, ispProvider);
 
         if (!appliedDefaultList.isEmpty()) {
             baseList.addAll(appliedDefaultList);
+        } else if (ispProvider >= 0 && ispProvider <= 2 && !SourceCatalog.BEIJING.equals(region)) {
+            baseList.addAll(sourceCatalog.load(region, ispProvider));
+            String ispName = IptvSettings.getIspDisplayName(region, ispProvider).replace(" IPTV", "");
+            for (IptvChannel channel : baseList) channel.setIspName(ispName);
         } else if (ispProvider == IptvSettings.ISP_BEIJING_MOBILE) {
             String assetName = includeAll ? ASSET_MOBILE_ALL : ASSET_MOBILE_LATEST;
             baseList.addAll(loadFromAssetsWithIsp(assetName, GROUP_ISP_MOBILE, false));
@@ -205,7 +220,12 @@ public class ChannelRepository {
     }
 
     public boolean isBuiltInChannelRangeAvailable(int provider) {
-        File override = new File(getScanRootDir(), getCustomScannedFileName(provider));
+        return isBuiltInChannelRangeAvailable(settings.getSourceRegion(), provider);
+    }
+
+    public boolean isBuiltInChannelRangeAvailable(String region, int provider) {
+        if (!SourceCatalog.BEIJING.equals(region) && provider <= 2) return false;
+        File override = new File(getScanRootDir(), getCustomScannedFileName(region, provider));
         return provider != IptvSettings.ISP_CUSTOM_M3U && provider != IptvSettings.ISP_BEIJING_TELECOM
                 && !(override.isFile() && override.length() > 0);
     }
@@ -228,7 +248,7 @@ public class ChannelRepository {
         }
     }
 
-    private List<IptvChannel> loadAppliedDefaultWithIsp(File file, int ispProvider) {
+    private List<IptvChannel> loadAppliedDefaultWithIsp(File file, String region, int ispProvider) {
         if (file == null || !file.exists() || file.length() == 0) {
             return new ArrayList<>();
         }
@@ -237,7 +257,9 @@ public class ChannelRepository {
             if (list.isEmpty()) {
                 return list;
             }
-            String defaultIspName = getIspGroupNameForProvider(ispProvider);
+            String defaultIspName = ispProvider <= 2
+                    ? IptvSettings.getIspDisplayName(region, ispProvider).replace(" IPTV", "")
+                    : getIspGroupNameForProvider(ispProvider);
             for (IptvChannel ch : list) {
                 ch.setConnected(true);
                 if (TextUtils.isEmpty(ch.getIspName())) {
@@ -260,6 +282,13 @@ public class ChannelRepository {
     }
 
     private String getCustomScannedFileName(int provider) {
+        return getCustomScannedFileName(settings.getSourceRegion(), provider);
+    }
+
+    private String getCustomScannedFileName(String region, int provider) {
+        if (provider >= 0 && provider <= 2 && !SourceCatalog.BEIJING.equals(region)) {
+            return "modified_iptv_" + (SourceCatalog.isRegion(region) ? region : "unknown") + "_" + provider + ".m3u";
+        }
         switch (provider) {
             case IptvSettings.ISP_BEIJING_MOBILE:
                 return CUSTOM_SCANNED_M3U_MOBILE;
@@ -664,6 +693,13 @@ public class ChannelRepository {
      * 清除已应用的扫描替换文件，恢复内置默认 M3U 播放列表
      */
     public synchronized void clearAppliedDefaultM3u() {
+        if (!SourceCatalog.BEIJING.equals(settings.getSourceRegion()) && settings.getIspProvider() <= 2) {
+            File current = getAppliedDefaultM3uFile();
+            if (current.exists()) current.delete();
+            reloadChannels();
+            notifyChannelsChanged();
+            return;
+        }
         String[] files = {
                 CUSTOM_SCANNED_M3U_UNICOM,
                 CUSTOM_SCANNED_M3U_MOBILE,
@@ -680,7 +716,7 @@ public class ChannelRepository {
             }
         }
         if (settings.getIspProvider() == IptvSettings.ISP_CUSTOM_M3U) {
-            settings.setIspProvider(IptvSettings.ISP_BEIJING_UNICOM);
+            settings.setSource(SourceCatalog.BEIJING, IptvSettings.ISP_BEIJING_UNICOM);
         }
         reloadChannels();
         notifyChannelsChanged();
@@ -723,6 +759,16 @@ public class ChannelRepository {
         List<String> categories = new ArrayList<>();
         categories.add(GROUP_ALL);
         int isp = settings.getIspProvider();
+        if (isp <= 2 && !SourceCatalog.BEIJING.equals(settings.getSourceRegion())) {
+            for (IptvChannel channel : allChannels) {
+                for (String group : channel.getGroups()) {
+                    if (!TextUtils.isEmpty(group) && !categories.contains(group)) categories.add(group);
+                }
+            }
+            if (!categories.contains(GROUP_FAVORITES)) categories.add(GROUP_FAVORITES);
+            if (hasAnyChannelInGroup(GROUP_DISCOVERED) && !categories.contains(GROUP_DISCOVERED)) categories.add(GROUP_DISCOVERED);
+            return categories;
+        }
         if (isp == IptvSettings.ISP_ALL_MERGED) {
             categories.add(GROUP_ISP_UNICOM);
             categories.add(GROUP_ISP_MOBILE);

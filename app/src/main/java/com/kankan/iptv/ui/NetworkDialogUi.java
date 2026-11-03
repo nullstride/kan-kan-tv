@@ -24,6 +24,12 @@ final class NetworkDialogUi {
         dialog.show();
         Window window = dialog.getWindow();
         if (window == null) return;
+        View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
+        if (panel != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            panel.setClipToOutline(true);
+            activity.bindDialogGlass(panel);
+        }
         window.setGravity(android.view.Gravity.CENTER);
         boolean compact = DeviceUi.isCompact(activity);
         boolean tv = DeviceUi.isTelevision(activity);
@@ -41,6 +47,12 @@ final class NetworkDialogUi {
             if (button != null) {
                 button.setTextSize(tv ? 18 : compact ? 13 : 14);
                 button.setMinHeight(AdaptiveViews.dp(activity, tv ? 56 : 48));
+                button.setBackgroundTintList(null);
+                button.setBackgroundResource(com.kankan.iptv.R.drawable.bg_settings_secondary_button);
+                button.setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity,
+                        com.kankan.iptv.R.color.settings_control_text));
+                button.setStateListAnimator(null);
+                button.setElevation(0);
             }
         }
         if (tv) enlarge(window.getDecorView());

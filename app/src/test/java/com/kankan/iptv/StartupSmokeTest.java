@@ -341,6 +341,10 @@ public class StartupSmokeTest {
             MainActivity activity = controller.create().start().resume().visible().get();
             IjkVideoView video = activity.findViewById(R.id.ijk_video_view);
             IMediaPlayer.OnErrorListener listener = ReflectionHelpers.getField(video, "mOnErrorListener");
+            // This case checks the terminal HUD; automatic recovery has independent controlled-probe tests.
+            Object guide = ReflectionHelpers.getField(activity, "sourceNetworkController");
+            ReflectionHelpers.callInstanceMethod(guide, "close");
+            ReflectionHelpers.setField(activity, "sourceNetworkController", null);
             ReflectionHelpers.setField(activity, "fallbackToLocalProxyAttempted", true);
             listener.onError(null, 1, -1);
             org.robolectric.shadows.ShadowLooper.idleMainLooper(7000, java.util.concurrent.TimeUnit.MILLISECONDS);

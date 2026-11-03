@@ -23,6 +23,8 @@ public class IptvChannel implements Serializable {
     private String groupTitleRaw;           // 原始分组字符串 (如 "[高清]北京;[高清]卫视;4K")
     private List<String> groups;            // 拆分后的分组列表
     private String rawUrl;                  // 原始组播地址 (如 rtp://239.3.1.129:8008)
+    private List<String> alternativeUrls = new ArrayList<>();
+    private String lastSuccessfulUrl;
     private String multicastIp;             // 组播 IP (如 239.3.1.129)
     private int multicastPort;              // 组播端口 (如 8008)
     private String resolutionTag;           // 分辨率标识: "4K", "高清", "标清", "其它", "错误"
@@ -132,6 +134,21 @@ public class IptvChannel implements Serializable {
 
     public void setRawUrl(String rawUrl) {
         this.rawUrl = rawUrl;
+    }
+
+    public List<String> getAlternativeUrls() {
+        return alternativeUrls != null ? Collections.unmodifiableList(alternativeUrls) : Collections.emptyList();
+    }
+
+    public void setAlternativeUrls(List<String> urls) {
+        alternativeUrls = urls != null ? new ArrayList<>(urls) : new ArrayList<>();
+    }
+
+    public void setLastSuccessfulUrl(String url) { lastSuccessfulUrl = url; }
+
+    /** Keep favorites keyed by the primary URL, but export the route that actually rendered. */
+    public String getExportUrl() {
+        return Boolean.TRUE.equals(connected) && !isEmpty(lastSuccessfulUrl) ? lastSuccessfulUrl : rawUrl;
     }
 
     public String getMulticastIp() {
@@ -275,6 +292,7 @@ public class IptvChannel implements Serializable {
      * 2. 或地址中包含北京联通/移动/电信时移特征标识 (/PLTV/ 或 /TVOD/)
      */
     public boolean supportsTimeshift() {
+        if ("none".equalsIgnoreCase(catchupType)) return false;
         if (!isEmpty(catchupSource)) {
             return true;
         }
@@ -348,6 +366,8 @@ public class IptvChannel implements Serializable {
         if (!isEmpty(catchupSource)) {
             String type = !isEmpty(catchupType) ? catchupType : "default";
             catchupAttrs = String.format(" catchup=\"%s\" catchup-source=\"%s\"", type, catchupSource);
+        } else if ("none".equalsIgnoreCase(catchupType)) {
+            catchupAttrs = " catchup=\"none\"";
         }
         return String.format("#EXTINF:-1 tvg-id=\"%s\" tvg-name=\"%s\" tvg-logo=\"%s\" group-title=\"%s\"%s,%s",
                 tvgId != null ? tvgId : "",
@@ -374,6 +394,8 @@ public class IptvChannel implements Serializable {
         c.groupTitleRaw = this.groupTitleRaw;
         c.groups = this.groups != null ? new ArrayList<>(this.groups) : new ArrayList<>();
         c.rawUrl = this.rawUrl;
+        c.alternativeUrls = new ArrayList<>(getAlternativeUrls());
+        c.lastSuccessfulUrl = this.lastSuccessfulUrl;
         c.multicastIp = this.multicastIp;
         c.multicastPort = this.multicastPort;
         c.resolutionTag = this.resolutionTag;

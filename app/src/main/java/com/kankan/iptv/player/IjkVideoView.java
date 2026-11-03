@@ -515,6 +515,8 @@ public class IjkVideoView extends FrameLayout {
     }
 
     private int getEffectivePlayerType() {
+        // Packaged IJK has no RTSP demuxer; use the existing platform RTSP implementation.
+        if (mUri != null && "rtsp".equalsIgnoreCase(mUri.getScheme())) return IptvSettings.PLAYER_ANDROID_MEDIA;
         if (mForceIjkForCurrentStream) return IptvSettings.PLAYER_IJK;
         int requested = mSettings.getPlayerType();
         if (requested == IptvSettings.PLAYER_ANDROID_MEDIA
@@ -629,6 +631,17 @@ public class IjkVideoView extends FrameLayout {
 
     private boolean fallbackToIjk(PlayerSlot slot, boolean softwareVideo, boolean unsupportedAudio) {
         if (slot != mActiveSlot || mForceIjkForCurrentStream) return false;
+        if (slot.uri != null && "rtsp".equalsIgnoreCase(slot.uri.getScheme())) {
+            mLastFailure = unsupportedAudio ? PlaybackFailure.AUDIO_DECODER : PlaybackFailure.VIDEO_DECODER;
+            slot.state = STATE_ERROR;
+            slot.generation = ++mGeneration;
+            mCurrentState = STATE_ERROR;
+            mTargetState = STATE_ERROR;
+            cancelConnectionTimeout();
+            cancelVideoProgressCheck();
+            if (mOnErrorListener != null) mOnErrorListener.onError(mMediaPlayer, IMediaPlayer.MEDIA_ERROR_UNSUPPORTED, 0);
+            return true;
+        }
         mForceIjkForCurrentStream = true;
         mForceIjkVideoSoftware = softwareVideo;
         if (unsupportedAudio && !TextUtils.isEmpty(slot.rawChannelUrl)) {
@@ -685,8 +698,17 @@ public class IjkVideoView extends FrameLayout {
         }
         mLastRequestedPlayerType = mSettings.getPlayerType();
         mLastFailure = PlaybackFailure.UNKNOWN;
+        boolean rtspTransition = (uri != null && "rtsp".equalsIgnoreCase(uri.getScheme()))
+                || (mUri != null && "rtsp".equalsIgnoreCase(mUri.getScheme()));
         mUri = uri;
         mHeaders = headers;
+        if (rtspTransition && mCurrentRender == RENDER_SURFACE_VIEW && mActiveSlot != null && mActiveSlot.player != null
+                && mActiveSlot.playerType != getEffectivePlayerType()) {
+            // A software renderer can retain the Surface's CPU connection. A platform player
+            // needs its own media connection when entering or leaving RTSP.
+            releaseAllSlots(false);
+            setRenderView(new SurfaceRenderView(getContext()));
+        }
         openVideo();
         requestLayout();
         invalidate();
@@ -1153,7 +1175,8 @@ public class IjkVideoView extends FrameLayout {
             slot.prepareEndTime = SystemClock.elapsedRealtime();
             if (mPlaybackMetrics != null) mPlaybackMetrics.prepared();
             if (unwrapPlayer(mp) instanceof AndroidMediaPlayer
-                    && isMp2Audio(mp) && DecoderPolicy.getMp2HardwareDecoders(null).isEmpty()) {
+                    && isMp2Audio(mp) && DecoderPolicy.getMp2HardwareDecoders(null).isEmpty()
+                    && (slot.uri == null || !"rtsp".equalsIgnoreCase(slot.uri.getScheme()))) {
                 fallbackToIjk(slot, false, true);
                 return;
             }

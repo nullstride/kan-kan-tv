@@ -18,3 +18,5 @@
 许可全文在 LICENSE、LICENSES/ 和 app/src/main/assets/licenses/。播放器共享库可自行修改、重建和替换；本项目不限制为调试 LGPL 修改而进行的逆向工程。
 
 频道名称、运营商与组播地址用于识别和配置兼容网络，不表示本项目拥有电视节目内容。内置列表不提供订阅、账号、鉴权参数或节目内容授权。应在自己有权使用的 IPTV 网络中使用，需鉴权的频道应通过自有 M3U 导入。本项目的巡检脚本已采用独立 POSIX 实现；wuwentao/bj-unicom-iptv 仅作为历史协议/频道事实参考，不将其未明确授权的脚本作为本项目代码再分发。
+
+全国离线目录的频道名称与地址事实参考 [xisohi/CHINA-IPTV](https://github.com/xisohi/CHINA-IPTV)（提交 `4d81a4ae4c0608202d5f53120f3c6e137b4ae573`）和 [imDazui/Tvlist-awesome-m3u-m3u8](https://github.com/imDazui/Tvlist-awesome-m3u-m3u8)（提交 `e2c4e42154a6726e76efad43188a61c6a61f11a8`），未复制其脚本、图片或节目内容。逐文件来源与校验值见 `app/src/main/assets/regional/catalog.json`；转换器整条排除含查询参数、账号或占位内容的地址。北京仍采用本项目原有五份列表。上述事实来源不代表播放可用性验证或节目内容授权，也不将第三方仓库整体声明为本项目 MIT 代码。

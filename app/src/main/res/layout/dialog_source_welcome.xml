@@ -2,18 +2,25 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/welcome_surface"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="12dp" android:paddingBottom="12dp"
+    android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="8dp" android:paddingBottom="8dp"
     android:clipToOutline="true">
 
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
     <TextView android:id="@+id/welcome_title"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:accessibilityHeading="true" android:includeFontPadding="false"
         android:fontFamily="sans-serif-medium" android:text="选择节目源"
         android:textColor="@color/settings_label" android:textSize="20sp" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_welcome_region"
+        style="@style/Widget.BjUnicomIptv.WelcomeAction"
+        android:background="@drawable/bg_settings_value_button" android:text="省份：北京  ›"
+        android:textColor="@color/settings_label" />
+    </LinearLayout>
     <TextView android:id="@+id/welcome_hint"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:includeFontPadding="false"
-        android:text="北京地区请选择对应运营商；其他地区请导入当地频道列表。"
+        android:layout_marginTop="0dp" android:includeFontPadding="false"
+        android:text="请选择家庭宽带所在的省份与运营商，与手机卡无关。"
         android:textColor="@color/settings_label" android:textSize="14sp" />
 
     <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -25,12 +32,12 @@
                 android:baselineAligned="false" android:orientation="horizontal">
                 <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/welcome_source_unicom"
                     style="@style/Widget.BjUnicomIptv.WelcomeChoice"
-                    android:layout_marginEnd="5dp" android:text="北京联通家庭网络"
+                    android:layout_marginEnd="5dp" android:text="联通家庭网络"
                     android:nextFocusRight="@id/welcome_source_mobile"
                     android:nextFocusDown="@id/welcome_source_telecom" />
                 <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/welcome_source_mobile"
                     style="@style/Widget.BjUnicomIptv.WelcomeChoice"
-                    android:layout_marginStart="5dp" android:text="北京移动家庭网络"
+                    android:layout_marginStart="5dp" android:text="移动家庭网络"
                     android:nextFocusLeft="@id/welcome_source_unicom"
                     android:nextFocusDown="@id/welcome_source_import" />
             </LinearLayout>
@@ -38,13 +45,13 @@
                 android:layout_marginTop="8dp" android:baselineAligned="false" android:orientation="horizontal">
                 <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/welcome_source_telecom"
                     style="@style/Widget.BjUnicomIptv.WelcomeChoice"
-                    android:layout_marginEnd="5dp" android:text="北京电信家庭网络"
+                    android:layout_marginEnd="5dp" android:text="电信家庭网络"
                     android:nextFocusUp="@id/welcome_source_unicom"
                     android:nextFocusRight="@id/welcome_source_import"
                     android:nextFocusDown="@id/btn_welcome_check" />
                 <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/welcome_source_import"
                     style="@style/Widget.BjUnicomIptv.WelcomeChoice"
-                    android:layout_marginStart="5dp" android:text="其他网络：导入频道列表"
+                    android:layout_marginStart="5dp" android:text="自定义频道列表"
                     android:nextFocusUp="@id/welcome_source_mobile"
                     android:nextFocusLeft="@id/welcome_source_telecom"
                     android:nextFocusDown="@id/btn_welcome_confirm" />

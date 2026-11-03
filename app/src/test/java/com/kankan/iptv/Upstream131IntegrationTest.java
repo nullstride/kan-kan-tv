@@ -183,7 +183,8 @@ public class Upstream131IntegrationTest {
 
             activity.applyTimeshiftPlaybackAt(System.currentTimeMillis());
             assertFalse(activity.isInTimeshiftPlayback());
-            assertEquals(StreamUrlResolver.resolvePlaybackUrl(current, settings, 0), videoView.getPlaybackUri().toString());
+            assertEquals(StreamUrlResolver.resolvePlaybackUrl(current, settings,
+                    ((IptvApplication) activity.getApplication()).getLocalProxyPort()), videoView.getPlaybackUri().toString());
             activity.showTimeshiftSeekBar();
             activity.stepTimeshiftByDirection(-1, 0);
             controller.pause();

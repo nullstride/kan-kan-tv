@@ -150,6 +150,11 @@ public class MainActivity extends AppCompatActivity {
     private IptvChannel currentChannel;
     private int channelSwitchDirection = 1;
     private boolean fallbackToLocalProxyAttempted = false;
+    private String activePlaybackRawUrl = "";
+    private int alternativeAttempt;
+    private long sourceAttemptStarted;
+    private int sessionTransportMode = -1;
+    private String sessionTransportKey = "";
     private long lastBackPressTimeMs = 0L;
     private final StringBuilder remoteNumberBuffer = new StringBuilder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -316,9 +321,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void stageNetworkSource(int provider) {
-        showSettingsDialog(R.id.settings_tab_channels);
-        sourceSettingsController.stageProvider(provider);
+        stageNetworkSource(settings.getSourceRegion(), provider);
     }
+
+    void stageNetworkSource(String region, int provider) {
+        showSettingsDialog(R.id.settings_tab_channels);
+        sourceSettingsController.stageSource(region, provider);
+    }
+
+    boolean isEditingSettings() { return activeSettingsDialog != null && activeSettingsDialog.isShowing(); }
 
     SourceNetworkController.CheckConfig networkCheckConfig() {
         if (activeSettingsDialog != null && activeSettingsDialog.isShowing()) {
@@ -330,11 +341,16 @@ public class MainActivity extends AppCompatActivity {
             String address = ((EditText) activeSettingsDialog.findViewById(R.id.et_settings_udpxy)).getText().toString().trim();
             boolean changed = sourceSettingsController.hasChanges() || transport != settings.getStreamMode()
                     || !address.equals(settings.getUdpxyAddress());
-            return new SourceNetworkController.CheckConfig(sourceSettingsController.selectedProvider(), transport,
-                    address, sourceSettingsController.preview(), changed);
+            String usableProxy = settings.hasConfiguredUdpxy() || !address.equals(settings.getUdpxyAddress())
+                    || transport == IptvSettings.STREAM_MODE_UDPXY ? address : "";
+            return new SourceNetworkController.CheckConfig(sourceSettingsController.selectedRegion(),
+                    sourceSettingsController.selectedProvider(), transport,
+                    usableProxy, sourceSettingsController.preview(), changed);
         }
         int provider = settings.hasChosenSource() ? settings.getIspProvider() : -1;
-        return new SourceNetworkController.CheckConfig(provider, settings.getStreamMode(), settings.getUdpxyAddress(),
+        return new SourceNetworkController.CheckConfig(settings.getSourceRegion(), provider, settings.getStreamMode(),
+                settings.hasConfiguredUdpxy() || settings.getStreamMode() == IptvSettings.STREAM_MODE_UDPXY
+                        ? settings.getUdpxyAddress() : "",
                 provider < 0 ? java.util.Collections.emptyList()
                         : repository.previewChannels(provider, settings.isIncludeAllRepoChannels()), false);
     }
@@ -908,9 +924,11 @@ public class MainActivity extends AppCompatActivity {
                 playbackFailed = false;
                 channelSwitchPending = false;
                 if (what == IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) showPreviewBackdrop(false);
-                ((TextView) findViewById(R.id.tv_playback_status)).setText("正在播放");
+                ((TextView) findViewById(R.id.tv_playback_status)).setText(alternativeAttempt > 0 ? "正在播放 · 备用线路" : "正在播放");
+                if (sourceNetworkController != null) sourceNetworkController.playbackSucceeded();
                 if (currentChannel != null) {
                     currentChannel.setConnected(true);
+                    if (!isInTimeshiftPlayback) currentChannel.setLastSuccessfulUrl(activePlaybackRawUrl);
                     currentChannel.setLatencyMs(videoView.getFirstFrameCostMs());
                     updateOsdWithChannel(currentChannel);
                 }
@@ -925,7 +943,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean handlePlaybackError(IMediaPlayer mp, int frameworkErr, int implErr) {
             if (pendingChannelPlayback != null) return true;
             if (videoView.getLastFailure() == PlaybackFailure.NETWORK
-                    && currentChannel != null && currentChannel.isMulticastStream()
+                    && currentChannel != null && !isInTimeshiftPlayback
+                    && TransportRouteCache.multicastTarget(android.net.Uri.parse(activePlaybackRawUrl)) != null
                     && TransportRouteCache.isExternalProxy(videoView.getPlaybackUri())
                     && !fallbackToLocalProxyAttempted) {
                 fallbackToLocalProxyAttempted = true;
@@ -934,15 +953,18 @@ public class MainActivity extends AppCompatActivity {
                         : -1;
                 if (localProxyPort > 0) {
                     TransportRouteCache.recordNetworkFailure(videoView.getPlaybackUri());
-                    String localUrl = StreamUrlResolver.toUdpxyUrl(currentChannel.getRawUrl(), "127.0.0.1:" + localProxyPort);
+                    String localUrl = StreamUrlResolver.toUdpxyUrl(activePlaybackRawUrl, "127.0.0.1:" + localProxyPort);
                     tvLoadingHint.setText("正在通过网卡 IGMP 组播直连 " + currentChannel.getDisplayName() + "...");
                     tvOsdStreamUrl.setText("RTP 组播直连: " + currentChannel.getRawUrl() + "  ➔  " + localUrl);
-                    videoView.setRawChannelUrl(currentChannel.getRawUrl());
+                    videoView.setRawChannelUrl(activePlaybackRawUrl);
                     videoView.setVideoPath(localUrl);
                     videoView.start();
                     return true;
                 }
             }
+            PlaybackFailure candidateFailure = videoView.getLastFailure();
+            if (candidateFailure != PlaybackFailure.AUDIO_DECODER && candidateFailure != PlaybackFailure.VIDEO_DECODER
+                    && candidateFailure != PlaybackFailure.FORMAT && tryNextAlternative()) return true;
             loadingOverlay.setVisibility(View.GONE);
             if (currentChannel != null) {
                 currentChannel.setConnected(false);
@@ -964,7 +986,8 @@ public class MainActivity extends AppCompatActivity {
                     ? "播放列表或媒体分片可能不可访问，请检测节目源及地区、授权限制。"
                     : "请确认节目源与宽带运营商匹配，并检查 IPTV 接入或代理配置。"));
             showHudTemporarily();
-            if (sourceNetworkController != null) sourceNetworkController.playbackFailed(!decoderFailure && failure != PlaybackFailure.FORMAT);
+            if (sourceNetworkController != null && !isInTimeshiftPlayback)
+                sourceNetworkController.playbackFailed(!decoderFailure && failure != PlaybackFailure.FORMAT);
             return true;
     }
 
@@ -1034,12 +1057,28 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void playChannel(IptvChannel channel, boolean isChannelSwitch) {
+        playChannel(channel, isChannelSwitch, -1);
+    }
+
+    private void playChannel(IptvChannel channel, boolean isChannelSwitch, int transportMode) {
         if (channel == null) {
+            return;
+        }
+        if (!settings.hasChosenSource()) {
+            if (sourceNetworkController != null) sourceNetworkController.showWelcome();
             return;
         }
         if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
         pendingChannelPlayback = null;
         currentChannel = channel;
+        if (sourceNetworkController != null) sourceNetworkController.playbackRequested();
+        alternativeAttempt = 0;
+        sourceAttemptStarted = android.os.SystemClock.elapsedRealtime();
+        activePlaybackRawUrl = channel.getRawUrl();
+        if (transportMode >= 0) {
+            sessionTransportMode = transportMode;
+            sessionTransportKey = transportSessionKey();
+        }
         playbackFailed = false;
         channelSwitchPending = isChannelSwitch;
         // Keep the current playback layer visible while the reused player connects to the new stream.
@@ -1087,6 +1126,12 @@ public class MainActivity extends AppCompatActivity {
         if (ch == null) {
             return "";
         }
+        if (ch.isMulticastStream() && sessionTransportKey.equals(transportSessionKey())) {
+            if (sessionTransportMode == IptvSettings.STREAM_MODE_UDPXY)
+                return StreamUrlResolver.toUdpxyUrl(ch.getRawUrl(), settings.getUdpxyAddress());
+            if (sessionTransportMode >= 0 && localProxyPort > 0)
+                return StreamUrlResolver.toUdpxyUrl(ch.getRawUrl(), "127.0.0.1:" + localProxyPort);
+        }
         if (settings.getStreamMode() == IptvSettings.STREAM_MODE_UDPXY
                 && TransportRouteCache.shouldBypass(android.net.Uri.parse(
                 StreamUrlResolver.toUdpxyUrl(ch.getRawUrl(), settings.getUdpxyAddress())))
@@ -1095,6 +1140,58 @@ public class MainActivity extends AppCompatActivity {
             return StreamUrlResolver.toUdpxyUrl(ch.getRawUrl(), "127.0.0.1:" + localProxyPort);
         }
         return StreamUrlResolver.resolvePlaybackUrl(ch, settings, localProxyPort);
+    }
+
+    private String transportSessionKey() {
+        return settings.getSourceRegion() + ":" + settings.getIspProvider() + ":" + settings.getStreamMode()
+                + ":" + settings.getUdpxyAddress() + ":" + com.kankan.iptv.network.NetworkSnapshot.read(this).fingerprint;
+    }
+
+    private boolean tryNextAlternative() {
+        if (currentChannel == null || isInTimeshiftPlayback || alternativeAttempt >= 2
+                || android.os.SystemClock.elapsedRealtime() - sourceAttemptStarted > 20000
+                || alternativeAttempt >= currentChannel.getAlternativeUrls().size()) return false;
+        String raw = currentChannel.getAlternativeUrls().get(alternativeAttempt++);
+        startCurrentCandidate(raw);
+        return true;
+    }
+
+    private void startCurrentCandidate(String raw) {
+        if (currentChannel == null) return;
+        activePlaybackRawUrl = raw;
+        fallbackToLocalProxyAttempted = false;
+        IptvChannel candidate = currentChannel.copy();
+        candidate.setRawUrl(raw);
+        candidate.setMulticastIp(null);
+        candidate.setMulticastPort(0);
+        int port = getApplication() instanceof IptvApplication ? ((IptvApplication) getApplication()).getLocalProxyPort() : -1;
+        String resolved = resolveChannelUrl(candidate, port);
+        loadingOverlay.setVisibility(View.VISIBLE);
+        tvLoadingHint.setText("正在尝试连接 " + currentChannel.getDisplayName() + "…");
+        ((TextView) findViewById(R.id.tv_playback_status)).setText("正在尝试其他连接…");
+        tvOsdStreamUrl.setText(raw);
+        videoView.setRawChannelUrl(raw);
+        videoView.setAudioCodecHint(currentChannel.getAudioTrackInfo());
+        videoView.setVideoPath(resolved);
+        videoView.start();
+    }
+
+    void retryCurrentChannel(int transportMode) {
+        if (currentChannel == null || isEditingSettings()) return;
+        if (sourceNetworkController != null) sourceNetworkController.playbackRequested();
+        sessionTransportMode = transportMode;
+        sessionTransportKey = transportSessionKey();
+        playbackFailed = false;
+        startCurrentCandidate(currentChannel.getRawUrl());
+    }
+
+    void playDetectedChannel(IptvChannel detected, int transportMode) {
+        for (IptvChannel channel : repository.getAllChannels()) {
+            if (channel.getRawUrl().equals(detected.getRawUrl())) {
+                playChannel(channel, false, transportMode);
+                return;
+            }
+        }
     }
 
     /**
@@ -1532,6 +1629,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void switchIspProvider(int newIsp) {
+        switchSource(settings.getSourceRegion(), newIsp);
+    }
+
+    public void switchSource(String region, int newIsp) {
+        switchSource(region, newIsp, null, -1);
+    }
+
+    void switchSource(String region, int newIsp, IptvChannel detected, int transportMode) {
         if (settings == null) {
             return;
         }
@@ -1539,19 +1644,30 @@ public class MainActivity extends AppCompatActivity {
         String oldDefaultSubnet = IptvSettings.getDefaultScanSubnetForIsp(oldIsp);
         String currentSubnet = settings.getScanSubnet();
 
-        settings.setIspProvider(newIsp);
+        settings.setSource(region, newIsp);
         if (TextUtils.isEmpty(currentSubnet) || oldDefaultSubnet.equals(currentSubnet)) {
             settings.setScanSubnet(IptvSettings.getDefaultScanSubnetForIsp(newIsp));
         }
 
         repository.reloadChannels();
+        if (!com.kankan.iptv.repository.SourceCatalog.BEIJING.equals(region)
+                && (TextUtils.isEmpty(currentSubnet) || oldDefaultSubnet.equals(currentSubnet))) {
+            for (IptvChannel channel : repository.getAllChannels()) {
+                String ip = channel.getMulticastIp();
+                if (ip != null && ip.contains(".")) {
+                    settings.setScanSubnet(ip.substring(0, ip.lastIndexOf('.')));
+                    break;
+                }
+            }
+        }
         if (categoryAdapter != null) {
             categoryAdapter.setCategories(repository.getCategoryGroups());
             categoryAdapter.setSelectedCategory(ChannelRepository.GROUP_ALL);
         }
         updateIspButtonsVisualState();
         refreshChannelList();
-        playInitialChannel();
+        if (detected != null) playDetectedChannel(detected, transportMode);
+        else playInitialChannel();
 
         Toast.makeText(this,
                 "已切换至: " + settings.getIspDisplayName() + " (" + repository.getAllChannels().size() + " 频道)",
@@ -1947,7 +2063,7 @@ public class MainActivity extends AppCompatActivity {
             streamHint.setText((checked == R.id.rb_stream_udpxy
                     ? "通过路由器的 udpxy 服务，将组播转换为 HTTP 播放。"
                     : checked == R.id.rb_stream_local_proxy
-                    ? "由应用在本机转换组播流，无需路由器代理。"
+                    ? "由应用接收当前网络的组播数据；光猫或路由器仍需把 IPTV 送到此网络。"
                     : "直接接收组播流，需要当前网络支持 IGMP。")
                     + " HTTP / HLS 节目源按原地址播放。");
         };
@@ -2126,13 +2242,17 @@ public class MainActivity extends AppCompatActivity {
             saveButton.setEnabled(false);
             saveButton.setText("正在应用");
             boolean reloadPlayback = currentChannel == null || hasChanges.getAsBoolean();
+            String previousRegion = settings.getSourceRegion();
+            int previousProvider = settings.getIspProvider();
             if (!sourceDraft.commit()) {
                 saveButton.setText("保存并应用");
                 updateDraftStatus.run();
                 return;
             }
             settings.setStreamMode(draftMode.getAsInt());
-            settings.setUdpxyAddress(etUdpxy.getText().toString());
+            if (settings.hasConfiguredUdpxy() || !etUdpxy.getText().toString().trim().equals(settings.getUdpxyAddress())
+                    || draftMode.getAsInt() == IptvSettings.STREAM_MODE_UDPXY)
+                settings.setUdpxyAddress(etUdpxy.getText().toString());
             settings.setPlayerType(draftCore.getAsInt());
             settings.setMediaCodecEnabled(cbMediaCodec.isChecked());
             settings.setMediaCodecHevcEnabled(cbHevc.isChecked());
@@ -2145,7 +2265,8 @@ public class MainActivity extends AppCompatActivity {
                 TransportRouteCache.clear();
                 IptvChannel matching = null;
                 for (IptvChannel channel : repository.getAllChannels()) {
-                    if (currentChannel != null && TextUtils.equals(channel.getRawUrl(), currentChannel.getRawUrl())) {
+                    if (previousRegion.equals(settings.getSourceRegion()) && previousProvider == settings.getIspProvider()
+                            && currentChannel != null && TextUtils.equals(channel.getRawUrl(), currentChannel.getRawUrl())) {
                         matching = channel;
                         break;
                     }
@@ -2155,7 +2276,7 @@ public class MainActivity extends AppCompatActivity {
                 updateIspButtonsVisualState();
                 refreshChannelList();
                 if (matching != null) playChannel(matching, false);
-                else playFirstChannel();
+                else playInitialChannel();
             }
             settingsDialog.dismiss();
         });

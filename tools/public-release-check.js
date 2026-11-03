@@ -32,4 +32,7 @@ for (const artifact of manifest.artifacts) {
 const nativeCheck = cp.spawnSync(process.execPath, ['tools/native-libraries.js', 'verify'],
   {cwd: root, encoding: 'utf8', windowsHide: true});
 assert.equal(nativeCheck.status, 0, nativeCheck.stderr);
+const regionalCheck = cp.spawnSync(process.execPath, ['tools/check-regional-sources.js'],
+  {cwd: root, encoding: 'utf8', windowsHide: true});
+assert.equal(regionalCheck.status, 0, regionalCheck.stderr);
 console.log('Public release checks passed: playlist parameters, disabled reporting, source/notice files, and native provenance.');

@@ -1,0 +1,2411 @@
+{
+  "schema": 1,
+  "sources": {
+    "china": {
+      "repository": "xisohi/CHINA-IPTV",
+      "revision": "4d81a4ae4c0608202d5f53120f3c6e137b4ae573"
+    },
+    "dazui": {
+      "repository": "imDazui/Tvlist-awesome-m3u-m3u8",
+      "revision": "e2c4e42154a6726e76efad43188a61c6a61f11a8"
+    }
+  },
+  "regions": [
+    {
+      "id": "beijing",
+      "name": "北京",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 215,
+          "routes": 215,
+          "asset": "bj-unicom-iptv-all.m3u"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 130,
+          "routes": 130,
+          "asset": "bj-mobile-iptv-all.m3u"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 176,
+          "routes": 176,
+          "asset": "bj-telecom-iptv.m3u"
+        }
+      ]
+    },
+    {
+      "id": "tianjin",
+      "name": "天津",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 132,
+          "routes": 149,
+          "asset": "regional/tianjin/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 91,
+          "routes": 91,
+          "asset": "regional/tianjin/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 136,
+          "routes": 149,
+          "asset": "regional/tianjin/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "hebei",
+      "name": "河北",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 407,
+          "routes": 887,
+          "asset": "regional/hebei/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 266,
+          "routes": 333,
+          "asset": "regional/hebei/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 281,
+          "routes": 290,
+          "asset": "regional/hebei/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "shanxi",
+      "name": "山西",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 168,
+          "routes": 262,
+          "asset": "regional/shanxi/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 190,
+          "routes": 355,
+          "asset": "regional/shanxi/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 117,
+          "routes": 117,
+          "asset": "regional/shanxi/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "neimenggu",
+      "name": "内蒙古",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 137,
+          "routes": 241,
+          "asset": "regional/neimenggu/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 127,
+          "routes": 206,
+          "asset": "regional/neimenggu/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "liaoning",
+      "name": "辽宁",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 214,
+          "routes": 437,
+          "asset": "regional/liaoning/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 168,
+          "routes": 596,
+          "asset": "regional/liaoning/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 97,
+          "routes": 97,
+          "asset": "regional/liaoning/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "jilin",
+      "name": "吉林",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 174,
+          "routes": 183,
+          "asset": "regional/jilin/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 181,
+          "routes": 226,
+          "asset": "regional/jilin/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "heilongjiang",
+      "name": "黑龙江",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 124,
+          "routes": 176,
+          "asset": "regional/heilongjiang/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 117,
+          "routes": 278,
+          "asset": "regional/heilongjiang/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        }
+      ]
+    },
+    {
+      "id": "shanghai",
+      "name": "上海",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 136,
+          "routes": 407,
+          "asset": "regional/shanghai/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 126,
+          "routes": 268,
+          "asset": "regional/shanghai/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 180,
+          "routes": 518,
+          "asset": "regional/shanghai/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "jiangsu",
+      "name": "江苏",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 129,
+          "routes": 246,
+          "asset": "regional/jiangsu/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 396,
+          "routes": 608,
+          "asset": "regional/jiangsu/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 277,
+          "routes": 684,
+          "asset": "regional/jiangsu/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "zhejiang",
+      "name": "浙江",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 118,
+          "routes": 119,
+          "asset": "regional/zhejiang/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 178,
+          "routes": 434,
+          "asset": "regional/zhejiang/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "anhui",
+      "name": "安徽",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 119,
+          "routes": 139,
+          "asset": "regional/anhui/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 609,
+          "routes": 645,
+          "asset": "regional/anhui/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 229,
+          "routes": 309,
+          "asset": "regional/anhui/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "fujian",
+      "name": "福建",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 101,
+          "routes": 110,
+          "asset": "regional/fujian/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 120,
+          "routes": 245,
+          "asset": "regional/fujian/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 187,
+          "routes": 381,
+          "asset": "regional/fujian/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "jiangxi",
+      "name": "江西",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 161,
+          "routes": 204,
+          "asset": "regional/jiangxi/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 141,
+          "routes": 250,
+          "asset": "regional/jiangxi/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 279,
+          "routes": 543,
+          "asset": "regional/jiangxi/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "shandong",
+      "name": "山东",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 252,
+          "routes": 794,
+          "asset": "regional/shandong/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 324,
+          "routes": 460,
+          "asset": "regional/shandong/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 406,
+          "routes": 757,
+          "asset": "regional/shandong/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "henan",
+      "name": "河南",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 249,
+          "routes": 524,
+          "asset": "regional/henan/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 147,
+          "routes": 250,
+          "asset": "regional/henan/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 214,
+          "routes": 345,
+          "asset": "regional/henan/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "hubei",
+      "name": "湖北",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 103,
+          "routes": 117,
+          "asset": "regional/hubei/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 119,
+          "routes": 206,
+          "asset": "regional/hubei/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 215,
+          "routes": 359,
+          "asset": "regional/hubei/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "hunan",
+      "name": "湖南",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 125,
+          "routes": 226,
+          "asset": "regional/hunan/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 223,
+          "routes": 507,
+          "asset": "regional/hunan/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 248,
+          "routes": 468,
+          "asset": "regional/hunan/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "guangdong",
+      "name": "广东",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 103,
+          "routes": 127,
+          "asset": "regional/guangdong/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 318,
+          "routes": 591,
+          "asset": "regional/guangdong/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 244,
+          "routes": 644,
+          "asset": "regional/guangdong/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "guangxi",
+      "name": "广西",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 165,
+          "routes": 312,
+          "asset": "regional/guangxi/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 193,
+          "routes": 330,
+          "asset": "regional/guangxi/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "hainan",
+      "name": "海南",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 67,
+          "routes": 105,
+          "asset": "regional/hainan/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 116,
+          "routes": 204,
+          "asset": "regional/hainan/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 151,
+          "routes": 230,
+          "asset": "regional/hainan/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "chongqing",
+      "name": "重庆",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 197,
+          "routes": 342,
+          "asset": "regional/chongqing/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 240,
+          "routes": 440,
+          "asset": "regional/chongqing/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 279,
+          "routes": 539,
+          "asset": "regional/chongqing/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "sichuan",
+      "name": "四川",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 122,
+          "routes": 241,
+          "asset": "regional/sichuan/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 243,
+          "routes": 275,
+          "asset": "regional/sichuan/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 274,
+          "routes": 493,
+          "asset": "regional/sichuan/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "guizhou",
+      "name": "贵州",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 99,
+          "routes": 100,
+          "asset": "regional/guizhou/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 162,
+          "routes": 164,
+          "asset": "regional/guizhou/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 170,
+          "routes": 197,
+          "asset": "regional/guizhou/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "yunnan",
+      "name": "云南",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 14,
+          "routes": 14,
+          "asset": "regional/yunnan/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 167,
+          "routes": 211,
+          "asset": "regional/yunnan/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 123,
+          "routes": 175,
+          "asset": "regional/yunnan/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "xizang",
+      "name": "西藏",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 56,
+          "routes": 56,
+          "asset": "regional/xizang/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "shaanxi",
+      "name": "陕西",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 78,
+          "routes": 78,
+          "asset": "regional/shaanxi/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 201,
+          "routes": 364,
+          "asset": "regional/shaanxi/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 265,
+          "routes": 563,
+          "asset": "regional/shaanxi/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "gansu",
+      "name": "甘肃",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 97,
+          "routes": 207,
+          "asset": "regional/gansu/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 194,
+          "routes": 219,
+          "asset": "regional/gansu/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "qinghai",
+      "name": "青海",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 143,
+          "routes": 263,
+          "asset": "regional/qinghai/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 47,
+          "routes": 47,
+          "asset": "regional/qinghai/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 136,
+          "routes": 263,
+          "asset": "regional/qinghai/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "ningxia",
+      "name": "宁夏",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 72,
+          "routes": 73,
+          "asset": "regional/ningxia/unicom.json"
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 176,
+          "routes": 300,
+          "asset": "regional/ningxia/telecom.json"
+        }
+      ]
+    },
+    {
+      "id": "xinjiang",
+      "name": "新疆",
+      "operators": [
+        {
+          "provider": 0,
+          "id": "unicom",
+          "name": "联通",
+          "channels": 0,
+          "routes": 0,
+          "asset": ""
+        },
+        {
+          "provider": 1,
+          "id": "mobile",
+          "name": "移动",
+          "channels": 131,
+          "routes": 140,
+          "asset": "regional/xinjiang/mobile.json"
+        },
+        {
+          "provider": 2,
+          "id": "telecom",
+          "name": "电信",
+          "channels": 115,
+          "routes": 115,
+          "asset": "regional/xinjiang/telecom.json"
+        }
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "source": "china",
+      "path": "Multicast/tianjin/unicom.txt",
+      "sha256": "9dc72b1a6cbfa30a5fda5cf207264ae5ae2df7ca7d678573add5e62c723bd658"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/tianjin/unicom.txt",
+      "sha256": "0fa56366e4867c71750429e73ac3bb29d1e2dea8c67b458eb5002dc18983f56a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/tianjin/mobile.txt",
+      "sha256": "c6d2c2e8e1cba14b63ffeb0cc8bbdb0f017d21204f1d5e7acbdea24243bd7357"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/tianjin/mobile.txt",
+      "sha256": "0fa56366e4867c71750429e73ac3bb29d1e2dea8c67b458eb5002dc18983f56a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/tianjin/telecom.txt",
+      "sha256": "5473b445fe8f605a30da72dd1a722a51b661f0bd4d7b3d9e2f032db034efbff6"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/tianjin/telecom.txt",
+      "sha256": "fee4f67ae631baa77bb1bc30ac22bad22c2b6354205e89bf02469326970e99de"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hebei/unicom.txt",
+      "sha256": "e61033af7ebff916aa15c1621c64f5af75eb2f45395675ac5451d1bcdca27b7a"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hebei/unicom.txt",
+      "sha256": "16a7354ed47e1e5d807181e1bda0932c98ac6b92b707870715b0e2c13518ceee"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hebei/mobile.txt",
+      "sha256": "397e51db87c58fa7f7dd803e51853155c6fd52a64a219099e9ee246d36342a62"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hebei/mobile.txt",
+      "sha256": "2c8ca969cdf0b42d5b238799ce2a8152a100811f74595509318f92cea586bc0c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hebei/telecom.txt",
+      "sha256": "d03c428c487c647fcf99206565b27fef43b54afbb3c69e006b6a82758bbd8215"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hebei/telecom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanxi/unicom.txt",
+      "sha256": "fff6d8a275c09b61e5f75224552ad34ca497b92ab92953681665bae5231a0dcf"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanxi/unicom.txt",
+      "sha256": "69c7f67348da72c737bfaf0012faab3e3d0d1872ee54d8b9b8eb27e442aa869e"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanxi/mobile.txt",
+      "sha256": "8c9ef8f17c2e7285f16a26073fd19d334e7754f8f441a552457df1b90df84b89"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanxi/mobile.txt",
+      "sha256": "567802bce12aca7012251e4f103d2cd1f1ef8944d7976c48ff542defbd057067"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanxi/telecom.txt",
+      "sha256": "ea8e7d971a141dfaf88f3e5f0691c75f4659fc12f39824ff88650c73ce77c7c4"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanxi/telecom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/neimenggu/unicom.txt",
+      "sha256": "4babff37e92fedc3be1273664c583f3b6a40260c2268a257318e4f0646013a43"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/neimenggu/unicom.txt",
+      "sha256": "80ef5b19bf193a98a728bc4e4fa2f382cd34c5ce84b929bff9bbd4cc2a036a2b"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/neimenggu/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/neimenggu/mobile.txt",
+      "sha256": "130426ce839c647254a91994f0a861ec47264b0e4bf776ee193a6d21b4871f32"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/neimenggu/telecom.txt",
+      "sha256": "c87d2ee7d339823ec2a73c113f3da46aaf9a7615efa6ae37aca44d960cbb409e"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/neimenggu/telecom.txt",
+      "sha256": "97e0f16c090ad4c0930ad95d74073ef836ca379b6cee668e2cd38d9143383ea6"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/liaoning/unicom.txt",
+      "sha256": "227c8161a20d9095f6a05858b9bddd4db4f5d54ef2f5ccda22d6f84e6f241f79"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/liaoning/unicom.txt",
+      "sha256": "ffe49727c206934d28cd839adbc8c8922c64b5c5774acc9c2ac7336a8ebc0ca7"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/liaoning/mobile.txt",
+      "sha256": "c0b0586b242fca96d45730cb0ee266139172e57ec52f7d7cd8ced3be9e425f01"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/liaoning/mobile.txt",
+      "sha256": "8a13380de15d8efe7c208d574589c49446434b4cf6e653afcc59ca59b33cd967"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/liaoning/telecom.txt",
+      "sha256": "ccf19b2dafaad8c31fdb060f503d96972a604a0a78c75df171b3cb83f5030e5a"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/liaoning/telecom.txt",
+      "sha256": "1973dc7b8259e0268fdc7d01acd72306e440d63c1d8f4fa544629e4add1b2500"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jilin/unicom.txt",
+      "sha256": "d0628f65ee71a5bbd9faf9a6f5f3738c35bfaccaf5c8aed2bd1573d29d7ede81"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jilin/unicom.txt",
+      "sha256": "5900e436f835cd13dc4df5ccc672722b2aa508f7c387cf44aed9071842f1f66a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jilin/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jilin/mobile.txt",
+      "sha256": "5900e436f835cd13dc4df5ccc672722b2aa508f7c387cf44aed9071842f1f66a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jilin/telecom.txt",
+      "sha256": "7b39c9829c6ceb4198f7db05e5d1a23662cc153bb7eaec279072b2e5cb2bfe6a"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jilin/telecom.txt",
+      "sha256": "5900e436f835cd13dc4df5ccc672722b2aa508f7c387cf44aed9071842f1f66a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/heilongjiang/unicom.txt",
+      "sha256": "f486d47fcd13d30cdb0af2732110c3b5c5513725e8e8d817ef098d4c8989d811"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/heilongjiang/unicom.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/heilongjiang/mobile.txt",
+      "sha256": "46dc608664ec08d52abe953e9581f3b1b124a8e4289826a46914dbb5b1637a16"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/heilongjiang/mobile.txt",
+      "sha256": "73b5895b870521af354c35f0149c5368e0de4716c6054edaa13186d86b4b70f4"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/heilongjiang/telecom.txt",
+      "sha256": "b8c0c26401c661dfe92ee6a63eac5663083eb9718786232f4a31b32bf5033910"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/heilongjiang/telecom.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanghai/unicom.txt",
+      "sha256": "138dd11db2c22c5ddde30dfbb619f0b3b76ec9ad7c7aa64fced2264c0703e3e0"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanghai/unicom.txt",
+      "sha256": "9bf77654c73e60e3a2d70b3aa90f74db668adb635b7645c212a639609ba17833"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanghai/mobile.txt",
+      "sha256": "10f99d74d7a4cf42464d74d5bbec0c6a8aaa16b40fc5c49454c2912f9a6639dd"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanghai/mobile.txt",
+      "sha256": "2cf0de33624805a97cbbaa5fc0b671fa8df58b77efb10033f12786c7103e8c8a"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shanghai/telecom.txt",
+      "sha256": "fa053cffbbd0f7eff520e5d8ec2195cb19f78572b4c42a0a9ebf146d202f61da"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shanghai/telecom.txt",
+      "sha256": "8ce94e86274886df2f94ebd61dfa9dae5c98b9e41d39c802b8647d4becb9f50b"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangsu/unicom.txt",
+      "sha256": "6d087133c2ff41dee047ad259f5ad4cae3abbd06df0a7039bc7282ba101b46dd"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangsu/unicom.txt",
+      "sha256": "b098eead082153fa9b203819b9b20a84c99d63e5bfc900e2008a2de1ae3fa29b"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangsu/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangsu/mobile.txt",
+      "sha256": "3f14a9271cbc35b14e8a809960cd829a5df3173594c9b107b3ef3d435a3aed94"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangsu/telecom.txt",
+      "sha256": "27ef7d07814b9b851837438b4cb080970bfbfc9ff383762e843c69832d8d7415"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangsu/telecom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/zhejiang/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/zhejiang/unicom.txt",
+      "sha256": "4a78b3084714c52e5913fd23c88308237e280604bedc4a0d4db8e345deee3fa0"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/zhejiang/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/zhejiang/mobile.txt",
+      "sha256": "4e511ef4e175d27b76e9c690c243dc93ca49a23ad5793e91662d25a19769f2ec"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/zhejiang/telecom.txt",
+      "sha256": "1e4252cefbbd5de85bb721d7d16e05c51dfad2473db3ebd0c994ef686231c1e8"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/zhejiang/telecom.txt",
+      "sha256": "8eb1f9499275ecd70268b59dfdf54c45661d0e93e1ab7768876a068d598cdb90"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/anhui/unicom.txt",
+      "sha256": "d7fd8262b3c43ad2d5ae617fb63604e7ee99182955ef6e534efa2236bf7a5ee5"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/anhui/unicom.txt",
+      "sha256": "c5825d9acd4ad8d2417409ee5b612a8835629c2787b1caf49a8e0e3996ea38ce"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/anhui/mobile.txt",
+      "sha256": "6dee853582240f034802beef0a7bbd51382c01e0fa116d668478877952467e2d"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/anhui/mobile.txt",
+      "sha256": "b5c37b240bd298201e24c651d776385c5cf539bc087edc6153a46033a41529e5"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/anhui/telecom.txt",
+      "sha256": "55fbab566208276b3978a6a9d84eacebe5b9b47b805b15548c5921b331d54eb7"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/anhui/telecom.txt",
+      "sha256": "ba7378a4fc5a0487f438516cd6cb2c1010f7253b0748202ce1c5714e23b2aa7c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/fujian/unicom.txt",
+      "sha256": "1589fdaa263d586a1093eb1e37b0332bb47dd6d88f85927ed7303f8c883e0a56"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/fujian/unicom.txt",
+      "sha256": "ddc20d54278eef5c26ea84502b42b493e4c0b51992476ed5b45cbdf543fcfee2"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/fujian/mobile.txt",
+      "sha256": "39060d3f418f2cf3cd002db62d570f1e888bd03baac26ae8f054aa22d5d1addd"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/fujian/mobile.txt",
+      "sha256": "cac403f0249627bdf3be12e4bbe8f072f42a8ff9bdb0fdcdfe5f737e3e12d583"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/fujian/telecom.txt",
+      "sha256": "a822b3c7473af750e29e40e58c069c02cce91aa5cc63fe56e6ee7f4a3a87382f"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/fujian/telecom.txt",
+      "sha256": "e9edffaa612378bac8c53221638e2ac7e8d434bd87392547f5fa71dd89cc5f89"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangxi/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangxi/unicom.txt",
+      "sha256": "71d819c87ab111e7c72ca17f473f24ad577aa05c59c0f17eab4a98c7fbf6982e"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangxi/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangxi/mobile.txt",
+      "sha256": "e0b74ee9598937f05a398bfc9fa0a9e65ca57622d1b69bd318b5a1d38a64b255"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/jiangxi/telecom.txt",
+      "sha256": "e917cf4175c923c837a696271004548098ed4d9395a67f2b094eac93bea79074"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/jiangxi/telecom.txt",
+      "sha256": "47eaa25b85eb6d317a31e52d41b3fed37c27d22e044284b802958952eec62187"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shandong/unicom.txt",
+      "sha256": "29986245f2cfb8852c01825529bd4d49ddfd95dce8a4e74c9742c193cce366f3"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shandong/unicom.txt",
+      "sha256": "9df4ce06957c85de457787a7f26d5f74a6214d71c2f735a7b9f448ac5b9bf40c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shandong/mobile.txt",
+      "sha256": "05dfc3cb0921414f7373a532e5efe30dbda7c1dac6ebf000892467ba52171107"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shandong/mobile.txt",
+      "sha256": "c1ab297526c610e1842df2df36531bb8887fb382357e782d48e207ceabb7e626"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shandong/telecom.txt",
+      "sha256": "5379e6a545c4b71d1fc7dd3835d8e9f8bc31a0d3c691df5e43e975fe9e464cc4"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shandong/telecom.txt",
+      "sha256": "1a19689b08abe01d834bc5b1fe2fef9210bf73068392c2900ecf905fbcc21858"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/henan/unicom.txt",
+      "sha256": "cea03663e1cb7d83c6658e91ca344f66df3f94b384006ec86da0ee75629fbd22"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/henan/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/henan/mobile.txt",
+      "sha256": "988fb390c8f93a3c170cdb4682efd0149e0a325598c48908fcb5f52d8794b01b"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/henan/mobile.txt",
+      "sha256": "a8335c786ed004bcd2b253f077a74fd3e6d8c1338a3391314d8eafe9573e128f"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/henan/telecom.txt",
+      "sha256": "89f45b58739ed5f2772a9b2b1a5872a2916529caccb3650af50a7f9493540298"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/henan/telecom.txt",
+      "sha256": "e3a697ff14569fe367567e1f5ebae9b4a016ff8c262615806b1e472d673a6291"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hubei/unicom.txt",
+      "sha256": "980343d0d6ab56b606ac39bbbbef687ea8c75bb8e6ae3046880316873a7aac0c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hubei/unicom.txt",
+      "sha256": "30775d9d2b73407b64ad6567516a0089ed919c0f7520d256b7253ab136cdca52"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hubei/mobile.txt",
+      "sha256": "add61c9e3cc9572b783b6049b7b1fcdd16834a9f2c599fbecd5633d0c8935506"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hubei/mobile.txt",
+      "sha256": "faf036101c643b23e36776c4cf670e081420ce724e8a32fdaad12dd324179829"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hubei/telecom.txt",
+      "sha256": "2d708a8f245f6ea83adce2258bf5656b2ffca81451eab9d443619afc4e25fafa"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hubei/telecom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hunan/unicom.txt",
+      "sha256": "0fcb0ea0047ecf9594fa01bc7536651f988f8871fc8864b8b5780157fb73545d"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hunan/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hunan/mobile.txt",
+      "sha256": "bca7a55c8392eab99e388af90b4f35bd2b75f1bfd1f145f8ca112e55c634829e"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hunan/mobile.txt",
+      "sha256": "045276cb0fc07c1f4f78bf43ed3e6fbc4ca17c5467d07090281b016597c84eae"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hunan/telecom.txt",
+      "sha256": "32196025c0df0566df360b9ae9e5fdf27c8e83552aae8c86c9a3c7ed079e3e5a"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hunan/telecom.txt",
+      "sha256": "4797a23931ac8015de506fc62065d6b75992aad7763f9f19c6c18d0ad4f75d77"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangdong/unicom.txt",
+      "sha256": "3ddb23621b69956cae548373f272d959d8a302163983c8fb71ee5a65e2da3e6d"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangdong/unicom.txt",
+      "sha256": "637a043a63615ca352a927dc7abee4195ef00332c2d8350f1840522e797062e0"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangdong/mobile.txt",
+      "sha256": "ab5857f9e85e3442f9653392a14829babde91eadf8e51a66f56d546fd2ee45ee"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangdong/mobile.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangdong/telecom.txt",
+      "sha256": "7e7109156f4ffa28761c9aa1bf8ec770bb2f32749f40dcaea3ee326756ae23f5"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangdong/telecom.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangxi/unicom.txt",
+      "sha256": "fceb6562877e8092d251fb3fe670312e1f8d058ac509f44a2969648d50bfd3e5"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangxi/unicom.txt",
+      "sha256": "a4ba2230129a1bda3e87296596235952cda9d9ca8851636da3fcfb3bca2ac48b"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangxi/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangxi/mobile.txt",
+      "sha256": "b5b232fb559b8816c50ea85b3bc83fb05233a89bc52d7e6f06f27306fb8ce8b0"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guangxi/telecom.txt",
+      "sha256": "34fbefc986e364540bbb45dda1aaf2cdf2f4d5324dcf6e374abb21d1187026ea"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guangxi/telecom.txt",
+      "sha256": "4f4d7dc8f9c19f19b9f4a7aaed20c1220f5c23a9ce9a3635256913974e3c9047"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hainan/unicom.txt",
+      "sha256": "988d198dd999387a1bb94f120829a0b402ca3b0ba30e84f2c42f8c9530998f23"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hainan/unicom.txt",
+      "sha256": "49b0be9707db05b32009b221256d412cfd73b406a4f9c0e5d4b4c40c93c20ba4"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hainan/mobile.txt",
+      "sha256": "d6862dcaa56ba0d0c975f3072eb9103eb3bf89bb46ac0a3dd9c01ef08a98243e"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hainan/mobile.txt",
+      "sha256": "f7d75161c9b4c88f356b08568918ae5b1cb2151290217360311a5c8921845998"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/hainan/telecom.txt",
+      "sha256": "c6ba1de5ce52b9aec97e86c1cc5a6f998e6487353cbfb5024b8fea427524fccd"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/hainan/telecom.txt",
+      "sha256": "49b0be9707db05b32009b221256d412cfd73b406a4f9c0e5d4b4c40c93c20ba4"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/chongqing/unicom.txt",
+      "sha256": "0e8499566d86f4296a5092e21c870ce79ed2eed2bebaf4f798c96706549dd935"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/chongqing/unicom.txt",
+      "sha256": "f9b217a4188acb3f73ec12751500d7ba12bf7d20e29167bae67db48c7f8ec772"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/chongqing/mobile.txt",
+      "sha256": "dfb52c1174365e94fdc103e3ea1b923fb80b459e4d2d04b2d718f2529c1ed24c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/chongqing/mobile.txt",
+      "sha256": "d280ebd78eae0fbd5ad9c010a39c4c1e8c412586cba807d91f33c6698a7f2cf9"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/chongqing/telecom.txt",
+      "sha256": "e60cefa3561c8371eec19a694296d62eac196e5aa16a3a5b429ee3f8dbc5f4c3"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/chongqing/telecom.txt",
+      "sha256": "aa43a4cbea430a8743eedf21acf414f840516b9da6a5553a10f0195e1b3089f8"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/sichuan/unicom.txt",
+      "sha256": "658a12ec27c24f0ccd61e4b9ad46703d7cdb0478cec40a39cb47f82c5bf58e71"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/sichuan/unicom.txt",
+      "sha256": "b7456922bfcb5ed45b23248bbcab70cfe0b20dd364db02afe0f7e5fce87cb898"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/sichuan/mobile.txt",
+      "sha256": "27decce65c1edebdbae9e5a71fa0033a1f41bffbe05b4133a72e4556a1974c11"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/sichuan/mobile.txt",
+      "sha256": "22f6dfe47e7cd3978faaa2080c1c71c0f8d9933aa821be51f9deb3b0aea786fd"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/sichuan/telecom.txt",
+      "sha256": "3fbeccda76b08f3c069a9f8cb8ca0413898e695046df04a38afb8fd81a231117"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/sichuan/telecom.txt",
+      "sha256": "22f6dfe47e7cd3978faaa2080c1c71c0f8d9933aa821be51f9deb3b0aea786fd"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guizhou/unicom.txt",
+      "sha256": "101925dbd4035c35c00a8a7ad0b2687db3974d1ef16ed8d4e4433a57415d5b47"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guizhou/unicom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guizhou/mobile.txt",
+      "sha256": "778262a818af1f4df5f43f871e961a33466c5bf1cc59ac692c46edc9dff935a6"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guizhou/mobile.txt",
+      "sha256": "2cf886d4a659f19d82ac64e9e11c85abe3d8ad81ab8e187fdb4908da9bf20360"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/guizhou/telecom.txt",
+      "sha256": "22106a080285762b2f94be2e54b40349b081e7e715b46b2db0e3dc53a4d3e992"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/guizhou/telecom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/yunnan/unicom.txt",
+      "sha256": "92dfed3f0422af1fdf4c7bc21dff17eefaf1bd692d239bbefd0058eb93f566a2"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/yunnan/unicom.txt",
+      "sha256": "55ce23baa03c84dcc7fae1082ccbebd17be63f9915acbb05f7576685dd2e03b9"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/yunnan/mobile.txt",
+      "sha256": "bf8f12415a44a82a2649a17e9ece3c1c6d600e46438350635e473267b949931f"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/yunnan/mobile.txt",
+      "sha256": "c37c1b8de065a1112b3fa208cdb7f114aead0cc0d1e201b66f5416cd2852b28b"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/yunnan/telecom.txt",
+      "sha256": "e68763762d85659fef97ce425c874f6f732d655e0928473aaa8ff27ca7a52c3c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/yunnan/telecom.txt",
+      "sha256": "c5ea84c3327bc89add44703e19fd01cca051ea0aa8a4dfdef04288b729bd36c3"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xizang/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xizang/unicom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xizang/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xizang/mobile.txt",
+      "sha256": "e23472d6490e5a564315a6cafeaa919a6de5c4202ce6f827722cb4e514d8c6e5"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xizang/telecom.txt",
+      "sha256": "177a701b74a827af8b88c63789ad1b9adb04e04acb169fc80b8885c34dfb9a93"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xizang/telecom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shaanxi/unicom.txt",
+      "sha256": "6e8067cb9df20499b5cc3d6b10ec7040eb9c8fddf5ee2ed870aedacbd601a3a6"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shaanxi/unicom.txt",
+      "sha256": "22f6dfe47e7cd3978faaa2080c1c71c0f8d9933aa821be51f9deb3b0aea786fd"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shaanxi/mobile.txt",
+      "sha256": "aa970159a82f115f892baaa13f25fc8a83cb0e2df49b338de63f5956104879c2"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shaanxi/mobile.txt",
+      "sha256": "351175090dc3181bc52c312f3aa4c75407b2936a7b567854a15a100d632343bb"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/shaanxi/telecom.txt",
+      "sha256": "a7de99e61afd1d21efe708bfef569dfd081b7e840df5cc3f54ca8476e474b463"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/shaanxi/telecom.txt",
+      "sha256": "91008c53d7900a688f653541a0187a3ff8d5a620eb1e5cfb1e590d598b0dadf5"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/gansu/unicom.txt",
+      "sha256": "8fb9825d3b7b5653de5b4adb0538db695b123f4988dfe66d494dcfdd0c0393c0"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/gansu/unicom.txt",
+      "sha256": "d655b5598a7a66f22546b1be7e882ac4b1f093d6f33f886570c5a12a121e5074"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/gansu/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/gansu/mobile.txt",
+      "sha256": "a2ece65d09b76c392be85ed18dd8095f01f6f392d1b2a296bd392eb7e947f6ac"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/gansu/telecom.txt",
+      "sha256": "868fc0bb7bdfefdc1dbde9ed2645f58d39a6b57494761ce6c695e40bb6403880"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/gansu/telecom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/qinghai/unicom.txt",
+      "sha256": "6b338e0596b66f448b038a4ea6a61a9868176882cf1a2a2089fe6b1727f031a9"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/qinghai/unicom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/qinghai/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/qinghai/mobile.txt",
+      "sha256": "dc40b4e9c0c971f7c4ecdcee5c737426e504df48858870fe5fcd49d8bd706cfe"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/qinghai/telecom.txt",
+      "sha256": "b883f33a33490b6af569dfbbe16c944ed2f0288a7c7db6e478594d8d943d56d2"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/qinghai/telecom.txt",
+      "sha256": "dd85ff3117b87143382d543c3c464e18f1de09c9ec234b3b19560f1332d794dc"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/ningxia/unicom.txt",
+      "sha256": "21418066c37567fc4f47e73e32ae6bd0e8b4f10f2ad19c2aa6392f8b6c1f77c2"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/ningxia/unicom.txt",
+      "sha256": "dd85ff3117b87143382d543c3c464e18f1de09c9ec234b3b19560f1332d794dc"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/ningxia/mobile.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/ningxia/mobile.txt",
+      "sha256": "a8d76ae475c6c0ea09807853937ef4c400379f4d4e0a85533a3a3873e545061e"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/ningxia/telecom.txt",
+      "sha256": "ac8b444acc06f0ef2aa142a604f3e1f2031fb3ce4adc12f070cec54647bf498b"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/ningxia/telecom.txt",
+      "sha256": "d71efacf181a99b4d7de4d3df28c4e21f995cbfb5b07d5d256dc7bd355c97b06"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xinjiang/unicom.txt",
+      "sha256": "ceb3a4de73ad9366884a6d3e74fcb5b1a686c405c9dc47583b49c98c1f5bb79c"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xinjiang/unicom.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xinjiang/mobile.txt",
+      "sha256": "5f06d8608561d14e64fa72bb34d921a484291824801e74b834983c722bb9e25b"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xinjiang/mobile.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "china",
+      "path": "Multicast/xinjiang/telecom.txt",
+      "sha256": "927c6151d2f035dd4e9c90646c30504045568303611a1e33d6f3236a39512f09"
+    },
+    {
+      "source": "china",
+      "path": "Unicast/xinjiang/telecom.txt",
+      "sha256": "96d0d54ab465f610617d7f5014f51fad698c666967c3857c31e6718066a7ff02"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/CCTV+卫视-上海联通源.m3u",
+      "sha256": "f0aa03cfc8279d73d1d95808f101a4d82001557d2afb5fe55f6d998488155dc5"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/上海电信.m3u",
+      "sha256": "2228c0f1a3d6388e599ff6eb83b29d3f075b7cda08a8fac05419f64615a7b9ca"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/上海电信组播.m3u",
+      "sha256": "4c73a7b54de36857e23b36d3b81d2496ce36ac9ecbe47a2c08e9e27a60025ddb"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/上海联通IPTV直播源.m3u",
+      "sha256": "beb42f595bf6e6e20d8e2410c60eeacb51391e1fe2cafba173746cc7cb87ca5b"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/上海联通IPTV组播.m3u",
+      "sha256": "1c3189494d11c8830757ddc99ddfd960e0cc467eb4ba339d00cf318a10136d28"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/上海移动.m3u",
+      "sha256": "1e48f4bccac6c82dc8badffe2afd2837aca1f7896e7c345ed2c6aee6484d74c6"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/天津联通组播.m3u",
+      "sha256": "9bcb6772200309190323bc45e5c62a20bfa7a19a4c83814f3932a08297042692"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/天津电信组播.m3u",
+      "sha256": "40a5e447ba487f75a31f2d0e6cbdcb37fbfc0635d5aa69c431470904053ae38f"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山西联通iptv.m3u",
+      "sha256": "57b423e1583efbaa8ca40ba6c125906eef1b98cbc739dfc6ea449a23534d6154"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山西太原联通组播IPTV.m3u",
+      "sha256": "ab6b170051888e61e27ce76fb97866e366801edd0b15e624e2c160cc107b1992"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山西移动组播.m3u",
+      "sha256": "bc3491a4acc60a8751260b8dae899e249bd2a82039eddf13c8324b5e8152baf5"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/甘肃移动.m3u",
+      "sha256": "7273c64da959ddd956dc3ac553bfde58b69497f623e95f14cec89c4a4b81a2f4"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/甘肃电信组播.m3u",
+      "sha256": "46ee2b892fa4b6f10e1821d05b17601f93b3f6e86fdbc0d2a46a43bdd6edebe3"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/陕西移动.m3u",
+      "sha256": "d5fb967f2fa55133a64b1a1ac704a5cf8452ce60494d986fda0d3c9abbc9dab8"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/陕西移动组播.m3u",
+      "sha256": "7a5fd584dc4468b0d59033daba5750bce5ece8e1f42963d1bdae4a558a74cc34"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/陕西电信.m3u",
+      "sha256": "91c0f8196693ae1d5971a6abf8f07fcd92f35868206c2b221dc2d65b76985214"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/陕西电信组播.m3u",
+      "sha256": "e101cc31eb3c9423183646b97468f81582f5f8f1a7f582544c1a61b3b7d3e371"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/安徽联通IPTV.m3u",
+      "sha256": "eeb6183b61e18a247838152ea2a73fd3d78ea1603957ebbb45cfeafe1c2a75a5"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/安徽电信.m3u",
+      "sha256": "93a7f9e4e27d121d8f13c57d7014855f3578ca290bc6123a7e0f9e39eb5c05a3"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/安徽电信IPTV组播.m3u",
+      "sha256": "f894dbae99fea2a2643f99be40687bc7cd35b678a4b2a82b568673e28caa0036"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/安徽移动.m3u",
+      "sha256": "ce765a26cc0b19a7e909c032267adcee7353f38fe17c167477e2a0f9cffa68e7"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/福建电信单播源.m3u",
+      "sha256": "9ccac1f7e047c1f3961503511f9d0e211e0f71e7b69fc1c795b4ed94dad78da1"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/福建电信组播.m3u",
+      "sha256": "24253c657f9cc8dd0510788b17c8bbcb104f5ed29be6af1160e7983ceb2edda2"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/福建移动.m3u",
+      "sha256": "0209bf03a5bc8d6e5bebb2550123801c920d6413127e1ae23fb2ba6940444502"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/福建联通单播源.m3u",
+      "sha256": "67cb2d696d4b12bd4ede5a912948f33cbc553b408a0b57b9e87b86841e024ad9"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/福建联通组播.m3u",
+      "sha256": "82f0bc24c07403372ad7302b6cc376df43a37bf590fbbe17a975bd2f2458bbc8"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/贵州联通.m3u",
+      "sha256": "979571e15cf8a8033f88ed0a300101502e943ef567a888521872fe4a0cff2097"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/贵州联通组播.m3u",
+      "sha256": "8b9a8789ac65cc98c5aa688a774d9b7ad5a23c0ddd1de2dc79e4207df84d29ed"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/贵州移动.m3u",
+      "sha256": "086554fea0d5494d4bb8c587ebfee39d0227d15bcb41afcf6c5f9127171ced8e"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/贵州电信组播.m3u",
+      "sha256": "2ef61b30e04fd852f603e35686835b77ade9bdba8063c40f0151dc71ae8ccf51"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/云南电信组播.m3u",
+      "sha256": "19e9cc93733f0158fde3c4531fd2f049472d90f26c7fa8b8e284760a45a2e1e3"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/四川联通.m3u",
+      "sha256": "e0d1a706065aae3e4e3e0090ecb443f7cf19429e4fc8fd278d5d852f95009c3c"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/四川联通组播.m3u",
+      "sha256": "cb5b064b5eb73d01ca8ad857a42c8f13176abae71b2a972f47aafeca38ee6c17"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/四川电信rtp组播.m3u",
+      "sha256": "b3c1279fdddcb7a475e05f4ee67edad1656aefd862d77935c3961de86a257b2d"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/四川电信.m3u",
+      "sha256": "8df07b337cdbe44fa45d838acd899a7b7c3be64290b70e6adcf408712dccb4d7"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/四川移动组播.m3u",
+      "sha256": "19e6cde508cc112a5ed7de5a1b7429cd0769345943c9bfb5bc678ffebbbb0beb"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/重庆电信.m3u",
+      "sha256": "d00133dc880a92771734ce1bb90e91f81e2f54c72e6b423b3124ce81978f3b36"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/重庆电信组播.m3u",
+      "sha256": "32c3f066e3492b11e25a1d0689407a1dfc88007eed26121b8e89808443d2e8b0"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/重庆联通单播.m3u",
+      "sha256": "0596076be6e7173164983d69c0bb61ff9bf63671166e24fb9c2e2160a71cbe80"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/重庆联通rtp组播.m3u",
+      "sha256": "9413e4a29aa8068a3bcd23c38a7ebd69fd947efc74127fd121e77c5dc60bc1d0"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/重庆移动组播.m3u",
+      "sha256": "83edb9e528f64523dbd6ef0218fadf09cb4df520a37dc0ac9d6942de6818fb2b"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖南移动.m3u",
+      "sha256": "d6a31105c3ae1ec6481c07e2abb0318bcb213b54fd330310f3f5321f51610ca7"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖南联通.m3u",
+      "sha256": "ee85eacc1eb140963764779df10a4a2a89ca3852042a8f0999dcf56dd37f23a0"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖南联通组播源.m3u",
+      "sha256": "7ca63f6a5215867270c9999216b43f0554b78f671aff2ea83e6ca019d013efa5"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖南电信IPTV.m3u",
+      "sha256": "5a3409d03268a5af3e5d361796c1be0460e7c7c3a9cec5d8e2f7141df36fb7de"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖南电信组播.m3u",
+      "sha256": "6ba7e7f0a9ba114d970f99d992bba2189e48fbb17d1453b1596e95636500e08d"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖北电信.m3u",
+      "sha256": "52f164a84edcf0b07b1709e3a6f72a3a35bd3fd68e82325851f54b055ba529f1"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖北电信组播.m3u",
+      "sha256": "1e539f1ba11a3b67d9d9137cfbab4546e5dadd5f039d1fd38880052df1ffca74"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/武汉电信最新组播.m3u",
+      "sha256": "9d1f471d0d16bda78fa574f094ecdcd319235c868b301c5c837cbb6417897737"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/易视腾湖北省武汉市移动.m3u",
+      "sha256": "9adde7e7c00ef1662b224ac66774c4bc2692060145f4a1944a4dfe12b94a409f"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖北移动rtsp.m3u",
+      "sha256": "1c757c2409c6f7acdc83ab65b6ecb3db4278cced4b9f0a538bba987d6ef347ee"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/湖北联通组播.m3u",
+      "sha256": "dc45f824e62d2cc2c8491e0ae197d68d64eb28c7639df4a6a3b9c2030bb68bbf"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东电信IPTV.m3u",
+      "sha256": "a3916fe7243632196d54dd59e543fde7222d0c40c6ea71b4fa50ba48d37bf31a"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东电信RTSP.m3u",
+      "sha256": "2de4a1b990d218591bfa5359a687f4e27aa5eda98cde8f9c18bdf27cbad4ead4"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东电信IPTV组播.m3u",
+      "sha256": "31c062bb74ebba1b91bfd4ca89d7020e6af02d9e95dfa5707161e5e92dc11caa"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东联通.m3u",
+      "sha256": "9e1e6da6d126ec93655070b45dd3251087d8c903b2a1f897a88bbd90bb82e7aa"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东联通组播.m3u",
+      "sha256": "d009167000deb27624afe0ad8f6beb9b90fbb809e2d48d9a5dc16aeba5d66ed6"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广东移动组播.m3u",
+      "sha256": "528e684ab3214a750eecc611cb5e6c7d48cafe27cbba5e5a9296b093385fec83"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广西联通IPTV.m3u",
+      "sha256": "137c4e0e25f9f0967827bf843850cf5aec22ceb9b843f532a47cded81f9b68a4"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广西移动.m3u",
+      "sha256": "43985af5c993fbc692bbb808161b64689344573fcf2b08978e45a8060061a1cc"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广西电信rtsp.m3u",
+      "sha256": "ca4d33d241c6d912f79c672829932eee329ca357438bf93d92fd608e1c92203c"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/广西电信组播.m3u",
+      "sha256": "9e2cfb85d8952eea9bc9dba6d9e08119b88e95f9e3346f00ff286ad2286234d9"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河北电信IPTV.m3u",
+      "sha256": "00101613bf18ced612a4280a5a639edfd56e6b7d45f00cdb64354dad05fbd706"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河北电信组播.m3u",
+      "sha256": "cc9ea4f34fdbc944148b3e131076cd73988561523da5bfab41ad6efd4d2871c3"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河北联通.m3u",
+      "sha256": "f7f81361476846094ba4803a45b0a9f9e8dd332da1c211608b479371587bdb05"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河北联通组播.m3u",
+      "sha256": "9000ce9621f5b4f0668e0ef82d5736c79a74ed6fcf7a551961f0e68031022f57"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河南电信组播.m3u",
+      "sha256": "5aa7f0b1377759ae3d03d434e5d80013f353c102423a35c96c0b3a5de28c5acd"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河南联通.m3u",
+      "sha256": "db4da0ea6901ef154958d67420970c6ba56619f4444a86d5eb6276a2a5825a6d"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/河南联通组播.m3u",
+      "sha256": "b2df5133d7be93f28f07e9f73118445b426c3af69a163da7f7c9b1b78fe821ac"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/海南联通组播.m3u",
+      "sha256": "ede950ab1518ce1582a54069402d96d4ec3877063d1999243748177707d33ca5"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/海南电信组播.m3u",
+      "sha256": "76b710298ca070604663b93057b0a4d47eafa5957f7b72fb49aa100b11254642"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏电信.m3u8",
+      "sha256": "3a20ca17ac2bf302d7247008bfa4ee786c4cc1df96daf8b495642b199ee50dbd"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏南京电信.m3u",
+      "sha256": "e6ec9e8c5726d9924de2c225a0f48e995476b9084964582630e6167b599ffffd"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏南京电信2.m3u",
+      "sha256": "4c4def1d86919cc10047de951843e4035e8e8826b26f3701116ebc7c1891c016"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏泰州电信.m3u",
+      "sha256": "f39d82864a2e0190385e22a20e07aed2c5e6ba4383d3c367d559399adced7f2b"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏电信组播.m3u",
+      "sha256": "9b9721a30d5b95cb17d6bfa4e193e50d07613f832c4aee3f034e3d9e2431b909"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江苏移动iptv.m3u",
+      "sha256": "ab2877d91808658b4dfc64a349a485d10e619fba45303bf9863bc0b2f1ff29d1"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江西移动.m3u",
+      "sha256": "38f2703eb91f3d241e60972f8fcdae2520807b3505cc57fbe83ac6089a6a1903"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江西电信.m3u",
+      "sha256": "56c0748787f09b439ddc710ec2d7d167b6f28b2781a967611101732e5c1d3208"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江西电信组播源.m3u",
+      "sha256": "c4ddd37f24b57b16d66af8842f133b0fd565a38a653844ae1da58f40320aabda"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/江西联通.m3u",
+      "sha256": "99fc213c6dab999a43eac40e781fa20aad8c1b903754b67c9af030a1986d2f0b"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/浙江移动.m3u",
+      "sha256": "8c524db018f5cbba1c61229a88251b34d07ccda88f1d56dea3a3bec8a08d2dc9"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/浙江联通.m3u",
+      "sha256": "8e872d8c3c5f70fba8a85047f536f2107304bdcd2fb591d953d38ca673702e61"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/浙江电信.m3u",
+      "sha256": "6ad2c7d6cd0090c233fe0184a4ba57f03d52ceb4333a8d02a3187baea7bcf035"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/浙江电信组播.m3u",
+      "sha256": "87427f897d455432263cab1f96bcf97f9450bd6f7b576c2cae1524fd4a6bd4c2"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/辽宁联通.m3u",
+      "sha256": "d0374abe694f21307bc5ac7abdf45a534d4dd92fdf9ae7a920da266e65a4a792"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/辽宁联通组播.m3u",
+      "sha256": "1b044613d2a502658ce9fef74cde5de977421352a9dff459852c2cd915098877"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/大连联通IPTV组播.m3u",
+      "sha256": "968922d2bf29a7e10d8134bf8953207c683d40d5493ff2feb6d84c85b0fcc733"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/辽宁电信.m3u",
+      "sha256": "87661b05c328e2b90c8bcb584f53c83ae7eaf2a2e6a1b95016f558a408914e18"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/辽宁移动.m3u8",
+      "sha256": "aea9eebba81388a9dfd2a5d186e253912e45dbf6e0d1beb4c82e86a51f4caf97"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/吉林电信IPTVrtp.m3u",
+      "sha256": "865aa7f3014ef22b9f4d4a535ad23213ad7827bc546f3cad3e49d0bf9d4e0e54"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/黑龙江移动iptv.m3u",
+      "sha256": "b97fb00990131aaad37ef5d939e29d383b28caaf32817e3b2f8949d88c86945f"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/黑龙江移动.m3u8",
+      "sha256": "993452486c387ad4ae6d50d50d45eb5b8327e5be9dc767dc9a8a36a5ee2074f8"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/黑龙江移动2021.m3u",
+      "sha256": "3fcc2fc114d65c749dc5cf11d46e3f307a179c747ae25f66476340e47d4fba2d"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/黑龙江联通组播.m3u",
+      "sha256": "cb2598268e722a0e441d24e5a1a3156793ddee43019f11e0534732e8d3d3abab"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/内蒙古电信单播rtsp.m3u",
+      "sha256": "56a97121ee0480a8a8b8678fd027534a1bd6a2cb4f4be6aad1c1e0d0209bf827"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/内蒙古电信组播.m3u",
+      "sha256": "fd8aaa084f393fa5e9a4b3ae9873a848d959a50815f1eb2cee6897647943eb7e"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/内蒙联通单播.m3u",
+      "sha256": "47b870e220fdd374003861b4f54b7876228e6db76c4885f99d22a157d9ba3a8a"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/内蒙古联通udp组播.m3u",
+      "sha256": "4ec6af81bb953771b94b7268cb650c98c348655f7ee660615ff50dbc46d33fbb"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东电信2025.m3u",
+      "sha256": "359525cb448e8860718b929db466088af744918b1e94e09eb8ad6e5135f4d7d4"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东电信rtsp.m3u",
+      "sha256": "3f6ef3bf388471edbdfa3fabe771bfc402a0ac87545ff121a423600e60495815"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东电信组播.m3u",
+      "sha256": "7b06d04e310932efe8de7c8c2ee25c3c08037d0a368acc1a12ec505dbd6dd4cb"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东移动.m3u",
+      "sha256": "a0517bd3750232863c844f0b98273440237c78a1922c47bbf8c5155afce6d1cd"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东联通.m3u",
+      "sha256": "6df28bcb7c79ff6a825a985405ec7e4957c5591e8140c91633704d9047da4650"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东联通组播.m3u",
+      "sha256": "bfefb6fbad8f0141265adb7af3659d149d0f70a1eb988f3825cfd02a7fa1eb54"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/山东青岛联通.m3u",
+      "sha256": "efca6c04074a052eeef6f64d46695313bb51883a720d92084e0c1e2103c696c8"
+    },
+    {
+      "source": "dazui",
+      "path": "m3u/央视+卫视+NewTV广西移动源.m3u",
+      "sha256": "484e816132e0e1390193ba805fbfc85cded90e50ba501fbcbdd6226e311074c1"
+    }
+  ],
+  "correctedReferences": [
+    {
+      "from": "m3u/广东电信iptv.m3u",
+      "to": "m3u/广东电信IPTV.m3u"
+    },
+    {
+      "from": "m3u/江苏移动IPTV.m3u",
+      "to": "m3u/江苏移动iptv.m3u"
+    },
+    {
+      "from": "m3u/吉林电信IPTV组播.m3u",
+      "to": "m3u/吉林电信IPTVrtp.m3u"
+    }
+  ],
+  "excluded": {
+    "credentials_or_query": 5365,
+    "duplicate_target": 8877,
+    "invalid": 17,
+    "missing_region_file": 2,
+    "placeholder": 71,
+    "unlabelled": 8
+  },
+  "beijingAssets": {
+    "bj-unicom-iptv.m3u": "7200e219807f4c638140f735c5bbb329e9586ad634a3efea9c0f4033018b0375",
+    "bj-unicom-iptv-all.m3u": "59fae409ad598e8330018d1d4c893db425fd315fa88cd9209de3a675f6cec2b0",
+    "bj-mobile-iptv.m3u": "c53bc4f6f883b62c7f65598792426884f342a0b366de3e11a5a22967eb52d721",
+    "bj-mobile-iptv-all.m3u": "dbe258c4ab408a801912a729f623d360a6a5a4685d6176a1251b605b243ce7ba",
+    "bj-telecom-iptv.m3u": "a0f76d2386d887cfb733c236423860babb1594f90274a01be65957de8e2f95e7"
+  }
+}

@@ -10,13 +10,16 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.kankan.iptv.R;
+import com.kankan.iptv.config.IptvSettings;
+import com.kankan.iptv.repository.ChannelRepository;
+import com.kankan.iptv.repository.SourceCatalog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /** A centered glass source picker with solid, shadow-free controls. */
 final class WelcomeDialogUi {
     interface Actions {
-        void useSource(int choice);
-        void checkSources();
+        void useSource(String region, int choice);
+        void checkSources(String region, int choice);
     }
 
     private WelcomeDialogUi() { }
@@ -31,6 +34,9 @@ final class WelcomeDialogUi {
                 R.id.welcome_source_telecom, R.id.welcome_source_import};
         RadioButton[] choices = new RadioButton[ids.length];
         int[] selected = {-1};
+        String[] region = {new IptvSettings(activity).getSourceRegion()};
+        SourceCatalog catalog = ChannelRepository.getInstance(activity).getSourceCatalog();
+        Button regionButton = content.findViewById(R.id.btn_welcome_region);
         boolean television = DeviceUi.isTelevision(activity);
         for (int i = 0; i < ids.length; i++) {
             final int index = i;
@@ -47,16 +53,43 @@ final class WelcomeDialogUi {
                 }
                 confirm.setEnabled(true);
                 confirm.setText(index == 3 ? "导入频道列表" : "使用并播放");
+                check.setEnabled(index < 3);
             });
         }
         confirm.setEnabled(false);
+        check.setEnabled(false);
+        Runnable refreshRegion = () -> {
+            regionButton.setText("省份：" + SourceCatalog.regionName(region[0]) + "  ›");
+            String[] operatorNames = {"联通家庭网络", "移动家庭网络", "电信家庭网络"};
+            for (int i = 0; i < 3; i++) {
+                boolean available = catalog.channelCount(region[0], i) > 0;
+                choices[i].setEnabled(available);
+                choices[i].setAlpha(available ? 1f : .45f);
+                choices[i].setText(operatorNames[i] + (available ? "" : " · 暂无内置源"));
+            }
+        };
+        refreshRegion.run();
+        regionButton.setOnClickListener(v -> SourceRegionPicker.show(activity, region[0], next -> {
+            region[0] = next;
+            selected[0] = -1;
+            for (RadioButton choice : choices) choice.setChecked(false);
+            confirm.setEnabled(false);
+            confirm.setText("下一步");
+            check.setEnabled(false);
+            refreshRegion.run();
+            regionButton.requestFocus();
+        }));
+        GlassMotion.install(regionButton, false, false);
         confirm.setOnClickListener(v -> {
             if (selected[0] < 0) return;
             dialog.dismiss();
-            actions.useSource(selected[0]);
+            actions.useSource(region[0], selected[0]);
         });
         later.setOnClickListener(v -> dialog.dismiss());
-        check.setOnClickListener(v -> { dialog.dismiss(); actions.checkSources(); });
+        check.setOnClickListener(v -> {
+            if (selected[0] < 0 || selected[0] > 2) return;
+            dialog.dismiss(); actions.checkSources(region[0], selected[0]);
+        });
         for (Button button : new Button[]{confirm, later, check}) GlassMotion.install(button, false, false);
         if (television) {
             ((TextView) content.findViewById(R.id.welcome_title)).setTextSize(26);

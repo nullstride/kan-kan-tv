@@ -32,7 +32,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /** First-use guidance and explicit, cancellable source checks. Never switches an ISP automatically. */
-final class SourceNetworkController {
+class SourceNetworkController {
     private static final int SAMPLE_LIMIT = 4;
     private static final int CHANNEL_TIMEOUT_MS = 4000;
     private static final int CHECK_TIMEOUT_SECONDS = 40;
@@ -50,6 +50,8 @@ final class SourceNetworkController {
     private boolean resumed;
     private boolean closed;
     private long lastFailureNotice;
+    private boolean automaticCheck;
+    private String lastAutomaticKey = "";
     private final Runnable networkChanged = this::checkNetworkChange;
     private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network network) { scheduleNetworkCheck(); }
@@ -65,12 +67,18 @@ final class SourceNetworkController {
     void showWelcome() {
         if (closed || dialog != null || activity.isFinishing()) return;
         dialog = WelcomeDialogUi.show(activity, new WelcomeDialogUi.Actions() {
-            @Override public void useSource(int choice) {
+            @Override public void useSource(String region, int choice) {
                 dialog = null;
                 if (choice == 3) activity.openSourceChoice(true);
-                else activity.switchIspProvider(choice);
+                else activity.switchSource(region, choice);
             }
-            @Override public void checkSources() { dialog = null; checkNow(); }
+            @Override public void checkSources(String region, int choice) {
+                dialog = null;
+                CheckConfig config = new CheckConfig(region, choice, settings.getStreamMode(),
+                        settings.hasConfiguredUdpxy() ? settings.getUdpxyAddress() : "",
+                        repository.previewChannels(region, choice, true), true);
+                checkNow(config, false, true);
+            }
         });
         dialog.setOnDismissListener(d -> { if (dialog == d) dialog = null; });
     }
@@ -122,6 +130,7 @@ final class SourceNetworkController {
 
     void acceptNetwork(NetworkSnapshot snapshot) {
         String previous = settings.getLastNetworkFingerprint();
+        if (!previous.equals(snapshot.fingerprint)) com.kankan.iptv.network.TransportRouteCache.clear();
         if (!snapshot.fingerprint.isEmpty()) settings.setLastNetworkFingerprint(snapshot.fingerprint);
         if (!settings.hasChosenSource() || previous.isEmpty() || previous.equals(snapshot.fingerprint)) return;
         cancelCheck(); // Results from the previous network must not be shown as current.
@@ -131,12 +140,29 @@ final class SourceNetworkController {
     }
 
     void playbackFailed(boolean networkFailure) {
-        if (!networkFailure || dialog != null || closed) return;
+        if (!networkFailure || dialog != null || closed || activity.isEditingSettings()) return;
         long now = android.os.SystemClock.elapsedRealtime();
-        if (lastFailureNotice != 0 && now - lastFailureNotice < 30000) return;
+        NetworkSnapshot network = NetworkSnapshot.read(activity);
+        String key = network.fingerprint + ":" + settings.getSourceRegion() + ":" + settings.getIspProvider()
+                + ":" + (activity.getCurrentChannel() == null ? "" : activity.getCurrentChannel().getRawUrl());
+        if (lastFailureNotice != 0 && key.equals(lastAutomaticKey) && now - lastFailureNotice < 60000) return;
         lastFailureNotice = now;
-        showNotice("暂时无法播放，可检测网络和节目源。", "检测节目源");
+        lastAutomaticKey = key;
+        if (resumed && settings.hasChosenSource() && !network.fingerprint.isEmpty()) {
+            checkNow(activity.networkCheckConfig(), true, false);
+        } else {
+            showNotice(network.fingerprint.isEmpty() ? "尚未发现已连接的网络，请先连接家庭 Wi-Fi 或有线网络。"
+                    : "暂时无法播放，可检测网络和节目源。", "检测节目源");
+        }
     }
+
+    void playbackRequested() {
+        if (!automaticCheck) return;
+        cancelCheck();
+        if (dialog != null) { AlertDialog previous = dialog; dialog = null; previous.dismiss(); }
+    }
+
+    void playbackSucceeded() { playbackRequested(); }
 
     private void showNotice(String message, String action) {
         if (dialog != null || closed || activity.isFinishing()) return;
@@ -145,6 +171,7 @@ final class SourceNetworkController {
                 .setTitle("网络状态提醒")
                 .setMessage(message)
                 .setPositiveButton(action, (d, w) -> { dialog = null; checkNow(); })
+                .setNeutralButton("Wi-Fi 设置", (d, w) -> { dialog = null; openWifiSettings(); })
                 .setNegativeButton("稍后", (d, w) -> dialog = null).create();
         dialog.setOnDismissListener(d -> { if (dialog == d) dialog = null; });
         NetworkDialogUi.show(activity, dialog);
@@ -157,18 +184,43 @@ final class SourceNetworkController {
     }
 
     void checkNow() {
+        CheckConfig config = activity.networkCheckConfig();
+        if (config.provider < 0) { showWelcome(); return; }
+        checkNow(config, false, false);
+    }
+
+    private void openWifiSettings() {
+        try {
+            activity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));
+        } catch (android.content.ActivityNotFoundException error) {
+            try {
+                activity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
+            } catch (RuntimeException unavailable) {
+                android.widget.Toast.makeText(activity, "请从设备设置中打开网络连接。", android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (SecurityException restricted) {
+            android.widget.Toast.makeText(activity, "请从设备设置中打开网络连接。", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void checkNow(CheckConfig config, boolean automatic, boolean firstSelection) {
         if (closed || activity.isFinishing()) return;
         if (dialog != null) { dialog.dismiss(); dialog = null; }
         cancelCheck();
         final int run = generation;
-        final CheckConfig config = activity.networkCheckConfig();
+        automaticCheck = automatic;
         final int activeProvider = config.provider;
         final boolean sourceChosen = settings.hasChosenSource();
         final Map<Integer, List<IptvChannel>> samples = new LinkedHashMap<>();
-        if (activeProvider >= 0) samples.put(activeProvider, sample(config.channels));
-        for (int provider = 0; provider <= 2; provider++) {
-            if (!samples.containsKey(provider)) samples.put(provider, sample(repository.previewChannels(provider, true)));
+        List<IptvChannel> selected = sample(config.channels);
+        if (automatic && activity.getCurrentChannel() != null) {
+            IptvChannel current = activity.getCurrentChannel();
+            for (int i = selected.size() - 1; i >= 0; i--)
+                if (selected.get(i).getRawUrl().equals(current.getRawUrl())) selected.remove(i);
+            selected.add(0, current.copy());
+            while (selected.size() > SAMPLE_LIMIT) selected.remove(selected.size() - 1);
         }
+        samples.put(activeProvider, selected);
         NetworkSnapshot network = NetworkSnapshot.read(activity);
         LinearLayout progressContent = content(activity);
         addText(progressContent, network.description, 18, true);
@@ -176,7 +228,7 @@ final class SourceNetworkController {
         android.widget.ProgressBar spinner = new android.widget.ProgressBar(activity);
         progressContent.addView(spinner, new LinearLayout.LayoutParams(AdaptiveViews.dp(activity, 32), AdaptiveViews.dp(activity, 32)));
         addText(progressContent, "正在抽查频道，连接失败时会补测其他方式。\n最长约 40 秒，可随时取消。", 14, false);
-        dialog = new MaterialAlertDialogBuilder(activity).setTitle("检测节目源")
+        dialog = new MaterialAlertDialogBuilder(activity).setTitle(automatic ? "正在自动检测节目源" : "检测节目源")
                 .setView(scroll(progressContent)).setNegativeButton("取消检测", (d, w) -> cancelCheck()).create();
         AlertDialog progress = dialog;
         progress.setOnCancelListener(d -> cancelCheck());
@@ -193,7 +245,7 @@ final class SourceNetworkController {
         coordinator.execute(() -> {
             StringBuilder report = new StringBuilder(network.description + "\n"
                     + (config.changed ? "按当前修改临时检测，不会保存。" : sourceChosen
-                    ? "当前节目源：" + IptvSettings.getIspDisplayName(activeProvider) : "尚未选择节目源")
+                    ? "当前节目源：" + IptvSettings.getIspDisplayName(config.region, activeProvider) : "尚未选择节目源")
                     + "\n优先检测：" + modeName(config.mode) + "；失败后补测其他连接方式，不改变设置。\n\n");
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CHECK_TIMEOUT_SECONDS);
             int suggested = -1;
@@ -212,29 +264,65 @@ final class SourceNetworkController {
                     }
                     if (suggested < 0) suggested = source.getKey();
                 }
-                report.append(IptvSettings.getIspDisplayName(source.getKey())).append("\n").append(checked.detail).append("\n\n");
+                report.append(IptvSettings.getIspDisplayName(config.region, source.getKey())).append("\n").append(checked.detail).append("\n\n");
             }
             String recommendation = currentReceived ? (currentNeedsFallback
                     ? "当前连接方式未成功，补测方式收到媒体数据。请按详情确认连接设置后尝试播放。"
                     : "当前节目源已收到媒体数据，可继续尝试播放。")
-                    : suggested >= 0 ? "可尝试：" + IptvSettings.getIspDisplayName(suggested) + "（抽查收到数据）"
+                    : suggested >= 0 ? "可尝试：" + IptvSettings.getIspDisplayName(config.region, suggested) + "（抽查收到数据）"
                     : "本次抽查未确认可用节目源，不能据此判定全部频道失效。请查看连接详情。";
             final int recommended = suggested;
+            final SampleResult activeResult = checkedSources.get(activeProvider);
             main.post(() -> {
                 if (closed || run != generation || activity.isFinishing()) return;
                 cancelCheck();
+                dialog = null;
                 progress.dismiss();
                 if (!network.fingerprint.equals(NetworkSnapshot.read(activity).fingerprint)) {
                     showNotice("网络在检测期间发生变化，请重新检测。", "重新检测");
                     return;
                 }
+                if ((!firstSelection && !config.sameSelection(activity.networkCheckConfig()))
+                        || (firstSelection && sourceChosen != settings.hasChosenSource())) {
+                    showNotice("节目源或连接设置已变化，请按当前选择重新检测。", "重新检测");
+                    return;
+                }
+                if (automatic && activeResult != null && activeResult.firstChannel != null
+                        && activity.getCurrentChannel() != null
+                        && activeResult.firstChannel.getRawUrl().equals(activity.getCurrentChannel().getRawUrl())) {
+                    activity.retryCurrentChannel(activeResult.usedFallback
+                            ? config.mode == IptvSettings.STREAM_MODE_UDPXY
+                            ? IptvSettings.STREAM_MODE_LOCAL_PROXY : IptvSettings.STREAM_MODE_UDPXY
+                            : config.mode);
+                    return;
+                }
+                automaticCheck = automatic;
                 LinearLayout resultContent = content(activity);
-                addText(resultContent, recommendation, 18, true);
-                addText(resultContent, network.description + " · " + config.description(), 14, false);
+                boolean noMedia = activeResult == null || activeResult.received == 0;
+                String guidance = noMedia ? NetworkGuidance.noMedia(selected,
+                        activeResult == null ? "" : activeResult.reason, !network.fingerprint.isEmpty()) : recommendation;
+                if (automatic && activeResult != null && activeResult.firstChannel != null
+                        && activity.getCurrentChannel() != null)
+                    guidance = "当前频道暂未确认可用；“" + activeResult.firstChannel.getDisplayName()
+                            + "”已收到媒体数据。可选择播放这个频道，或继续切台。";
+                if (activeResult != null && activeResult.rtspOnly && !network.fingerprint.isEmpty())
+                    guidance = "RTSP 需播放确认。\n\n本次快速检测未验证 RTSP 媒体，请以实际画面为准。";
+                int paragraph = guidance.indexOf("\n\n");
+                int bodyStart = paragraph >= 0 ? paragraph + 2 : -1;
+                if (paragraph < 0) {
+                    int sentence = guidance.indexOf('。');
+                    if (sentence >= 0 && sentence < guidance.length() - 1) {
+                        paragraph = sentence + 1;
+                        bodyStart = sentence + 1;
+                    }
+                }
+                addText(resultContent, paragraph >= 0 ? guidance.substring(0, paragraph) : guidance, 18, true);
+                addText(resultContent, IptvSettings.getIspDisplayName(config.region, activeProvider)
+                        + " · " + network.description + (config.changed ? " · 待应用" : ""), 13, false);
+                boolean offerWifi = noMedia && (NetworkGuidance.multicastOnly(selected) || network.fingerprint.isEmpty());
+                if (bodyStart >= 0) addText(resultContent, guidance.substring(bodyStart), 14, false);
                 for (Map.Entry<Integer, SampleResult> source : checkedSources.entrySet()) {
                     SampleResult checked = source.getValue();
-                    addText(resultContent, IptvSettings.getIspDisplayName(source.getKey())
-                            + (source.getKey() == activeProvider ? " · 本次选择" : ""), 16, true);
                     addText(resultContent, checked.total == 0 ? checked.reason
                             : "抽查 " + checked.total + " 个频道，" + checked.received + " 个收到数据"
                              + (checked.received == 0 ? "\n" + checked.reason : checked.usedFallback
@@ -251,16 +339,50 @@ final class SourceNetworkController {
                     expand.setText(showing ? "查看详情" : "收起详情");
                     NetworkDialogUi.fit(activity, dialog);
                 });
+                if (offerWifi) {
+                    android.widget.Button retry = AdaptiveViews.action(resultContent, View.generateViewId(), "重新检测");
+                    resultContent.addView(retry);
+                    retry.setOnClickListener(v -> checkNow(config, false, firstSelection));
+                }
                 dialog = new MaterialAlertDialogBuilder(activity).setTitle("检测结果")
                         .setView(scroll(resultContent))
-                        .setPositiveButton(recommended >= 0 ? "选择推荐源" : "选择节目源", (d, w) -> {
+                        .setPositiveButton(activeResult != null && activeResult.rtspOnly
+                                ? firstSelection ? "使用并尝试播放" : config.changed ? "暂存节目源" : "尝试播放"
+                                : recommended >= 0 ? firstSelection ? "使用并播放"
+                                : config.changed ? "暂存节目源" : "播放已检测频道" : "选择节目源", (d, w) -> {
                             dialog = null;
-                            if (recommended >= 0) activity.stageNetworkSource(recommended);
+                            automaticCheck = false;
+                            if (!network.fingerprint.equals(NetworkSnapshot.read(activity).fingerprint)
+                                    || (!firstSelection && !config.sameSelection(activity.networkCheckConfig()))
+                                    || (firstSelection && sourceChosen != settings.hasChosenSource())) {
+                                showNotice("检测结果已过期，请按当前网络和节目源重新检测。", "重新检测");
+                                return;
+                            }
+                            if (firstSelection && (recommended >= 0 || activeResult != null && activeResult.rtspOnly)) {
+                                activity.switchSource(config.region, activeProvider, activeResult.firstChannel,
+                                        activeResult.usedFallback ? config.mode == IptvSettings.STREAM_MODE_UDPXY
+                                        ? IptvSettings.STREAM_MODE_LOCAL_PROXY : IptvSettings.STREAM_MODE_UDPXY : config.mode);
+                            } else if (activeResult != null && activeResult.rtspOnly && !config.changed && !config.channels.isEmpty()) {
+                                IptvChannel target = config.channels.get(0);
+                                if (activity.getCurrentChannel() != null) {
+                                    for (IptvChannel channel : config.channels)
+                                        if (channel.getRawUrl().equals(activity.getCurrentChannel().getRawUrl())) target = channel;
+                                }
+                                activity.playDetectedChannel(target, config.mode);
+                            } else if (recommended >= 0 && !config.changed && activeResult.firstChannel != null) {
+                                activity.playDetectedChannel(activeResult.firstChannel,
+                                        activeResult.usedFallback ? config.mode == IptvSettings.STREAM_MODE_UDPXY
+                                        ? IptvSettings.STREAM_MODE_LOCAL_PROXY : IptvSettings.STREAM_MODE_UDPXY : config.mode);
+                            } else if (recommended >= 0 || activeResult != null && activeResult.rtspOnly)
+                                activity.stageNetworkSource(config.region, activeProvider);
                             else activity.openSourceChoice(false);
                         })
-                        .setNeutralButton("重新检测", (d, w) -> { dialog = null; checkNow(); })
+                        .setNeutralButton(offerWifi ? "打开 Wi-Fi 设置" : "重新检测", (d, w) -> {
+                            dialog = null;
+                            if (offerWifi) openWifiSettings(); else checkNow(config, false, firstSelection);
+                        })
                         .setNegativeButton("关闭", (d, w) -> { dialog = null; }).create();
-                dialog.setOnDismissListener(d -> { if (dialog == d) dialog = null; });
+                dialog.setOnDismissListener(d -> { if (dialog == d) { dialog = null; automaticCheck = false; } });
                 NetworkDialogUi.show(activity, dialog);
             });
         });
@@ -274,18 +396,27 @@ final class SourceNetworkController {
             int received = 0;
             int attempted = 0;
             boolean usedFallback = false;
+            IptvChannel firstChannel = null;
+            int rtsp = 0;
             StringBuilder details = new StringBuilder();
             String reason = "未收到视频数据，请检查网络或 IPTV 接入。";
             for (IptvChannel channel : channels) {
                 if (Thread.currentThread().isInterrupted()) break;
+                if (channel.getRawUrl().regionMatches(true, 0, "rtsp://", 0, 7)) {
+                    rtsp++;
+                    details.append(channel.getDisplayName()).append("：RTSP 需实际播放确认\n");
+                    continue;
+                }
                 MulticastScannerEngine.ChannelCheck checked = engine.checkChannel(channel, CHANNEL_TIMEOUT_MS);
                 attempted++;
-                if (checked.connected) { received++; usedFallback = checked.usedFallback; }
+                if (checked.connected) { received++; usedFallback = checked.usedFallback; firstChannel = channel.copy(); }
                 else reason = friendlyReason(checked.detail);
                 details.append(channel.getDisplayName()).append("：").append(checked.detail).append("\n");
                 if (checked.connected) break;
             }
-            return new SampleResult(attempted, received, reason, details.toString().trim(), usedFallback);
+            if (rtsp > 0 && attempted == 0) reason = "RTSP 需实际播放确认";
+            return new SampleResult(attempted, received, reason, details.toString().trim(), usedFallback,
+                    firstChannel, rtsp > 0 && attempted == 0);
         } finally { engine.cancel(); engines.remove(engine); }
     }
 
@@ -293,12 +424,19 @@ final class SourceNetworkController {
         final int total, received;
         final String reason, detail;
         final boolean usedFallback;
+        final IptvChannel firstChannel;
+        final boolean rtspOnly;
         SampleResult(int total, int received, String reason, String detail) {
             this(total, received, reason, detail, false);
         }
         SampleResult(int total, int received, String reason, String detail, boolean usedFallback) {
+            this(total, received, reason, detail, usedFallback, null, false);
+        }
+        SampleResult(int total, int received, String reason, String detail, boolean usedFallback,
+                     IptvChannel firstChannel, boolean rtspOnly) {
             this.total = total; this.received = received; this.reason = reason; this.detail = detail;
             this.usedFallback = usedFallback;
+            this.firstChannel = firstChannel; this.rtspOnly = rtspOnly;
         }
     }
 
@@ -349,9 +487,9 @@ final class SourceNetworkController {
 
     static String friendlyReason(String detail) {
         String lower = detail.toLowerCase(java.util.Locale.ROOT);
-        if (detail.contains("补测")) return "所选连接方式和补测方式均未收到数据，请查看详情检查 IPTV 接入和连接设置。";
         if (lower.contains("403") || lower.contains("401") || detail.contains("授权")) return "频道访问受限，可能需要授权或当地网络。";
         if (lower.contains("resolve") || lower.contains("dns") || detail.contains("域名")) return "无法解析频道地址，请检查网络。";
+        if (detail.contains("补测")) return "所选连接方式和补测方式均未收到数据，请查看详情检查 IPTV 接入和连接设置。";
         if (lower.contains("timed out") || detail.contains("超时")) return "频道连接超时，请稍后重试。";
         if (lower.contains("connect")) return "无法连接频道服务器，请检查网络。";
         if (detail.contains("组播")) return "未收到 IPTV 数据，请检查 IPTV 接入或代理设置。";
@@ -365,22 +503,35 @@ final class SourceNetworkController {
 
     static final class CheckConfig {
         final int provider, mode;
+        final String region;
         final String proxy;
         final List<IptvChannel> channels;
         final boolean changed;
         CheckConfig(int provider, int mode, String proxy, List<IptvChannel> channels, boolean changed) {
+            this("beijing", provider, mode, proxy, channels, changed);
+        }
+        CheckConfig(String region, int provider, int mode, String proxy, List<IptvChannel> channels, boolean changed) {
+            this.region = region;
             this.provider = provider; this.mode = mode; this.proxy = proxy;
             this.channels = channels; this.changed = changed;
         }
         String description() {
-            return (provider < 0 ? "尚未选择节目源" : IptvSettings.getIspDisplayName(provider))
+            return (provider < 0 ? "尚未选择节目源" : IptvSettings.getIspDisplayName(region, provider))
                     + "\n" + modeName(mode) + (mode == IptvSettings.STREAM_MODE_UDPXY ? " · " + (proxy.isEmpty() ? "未填写地址" : proxy) : "")
                     + (changed ? "\n按当前修改检测，不会保存。" : "\n使用已保存的配置。");
+        }
+        boolean sameSelection(CheckConfig other) {
+            if (other == null || provider != other.provider || mode != other.mode
+                    || !region.equals(other.region) || !proxy.equals(other.proxy) || channels.size() != other.channels.size()) return false;
+            for (int i = 0; i < channels.size(); i++)
+                if (!channels.get(i).getRawUrl().equals(other.channels.get(i).getRawUrl())) return false;
+            return true;
         }
     }
 
     private void cancelCheck() {
         generation++;
+        automaticCheck = false;
         if (workers != null) { workers.shutdownNow(); workers = null; }
         if (coordinator != null) { coordinator.shutdownNow(); coordinator = null; }
         for (MulticastScannerEngine engine : engines) engine.cancel();

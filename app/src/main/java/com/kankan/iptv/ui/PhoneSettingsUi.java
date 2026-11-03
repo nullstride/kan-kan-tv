@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ListView;
@@ -84,6 +85,10 @@ final class PhoneSettingsUi {
     }
 
     static void sourcePicker(MainActivity activity, AlertDialog dialog) {
+        sourcePicker(activity, dialog, "beijing", null);
+    }
+
+    static void sourcePicker(MainActivity activity, AlertDialog dialog, String region, Runnable chooseRegion) {
         View panel = LayoutInflater.from(activity).inflate(R.layout.dialog_phone_settings_source, null);
         FrameLayout choices = panel.findViewById(R.id.settings_source_choices);
         ListView list = dialog.getListView();
@@ -93,9 +98,15 @@ final class PhoneSettingsUi {
         list.setDivider(null);
         list.setDividerHeight(0);
         panel.findViewById(R.id.btn_settings_source_close).setOnClickListener(v -> dialog.dismiss());
+        android.widget.TextView regionButton = panel.findViewById(R.id.btn_settings_source_region);
+        regionButton.setVisibility(region != null ? View.VISIBLE : View.GONE);
+        regionButton.setText("省份：" + com.kankan.iptv.repository.SourceCatalog.regionName(region) + "  ›");
+        regionButton.setOnClickListener(v -> { if (chooseRegion != null) chooseRegion.run(); });
+        ((TextView) panel.findViewById(R.id.settings_source_title)).setText(region == null ? "选择宽带所在省份" : "选择节目源");
         android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         PhonePages.panel(activity, dialog, panel,
                 Math.min(AdaptiveViews.dp(activity, 460), metrics.widthPixels - AdaptiveViews.dp(activity, 24)),
-                Math.min(AdaptiveViews.dp(activity, 288), metrics.heightPixels - AdaptiveViews.dp(activity, 24)));
+                Math.min(AdaptiveViews.dp(activity, region == null ? 480 : 350), metrics.heightPixels - AdaptiveViews.dp(activity, 24)));
+        activity.bindDialogGlass(panel);
     }
 }

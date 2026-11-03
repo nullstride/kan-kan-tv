@@ -618,10 +618,13 @@ public final class M3uParser {
                 continue;
             }
             sb.append(ch.toExtInfLine()).append("\n");
-            String url = ch.getRawUrl();
-            if (!isEmpty(udpxyServer) && !isEmpty(ch.getMulticastIp()) && ch.getMulticastPort() > 0) {
+            String url = ch.getExportUrl();
+            if (!isEmpty(udpxyServer) && !isEmpty(url) && url.equals(ch.getRawUrl())
+                    && !isEmpty(ch.getMulticastIp()) && ch.getMulticastPort() > 0) {
                 String cleanServer = udpxyServer.replace("http://", "").replace("https://", "").replaceAll("/+$", "");
                 url = "http://" + cleanServer + "/rtp/" + ch.getMulticastIp() + ":" + ch.getMulticastPort();
+            } else if (!isEmpty(udpxyServer)) {
+                url = com.kankan.iptv.network.StreamUrlResolver.toUdpxyUrl(url, udpxyServer);
             }
             sb.append(url).append("\n");
         }

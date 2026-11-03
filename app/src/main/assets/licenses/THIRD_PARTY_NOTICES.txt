@@ -8,3 +8,5 @@ KanKan TV（看看电视）
 原生源码：native/；归档：third_party/sources/
 
 本项目不拥有电视节目内容，不提供账号或订阅授权。
+
+全国频道名称与地址事实来源：xisohi/CHINA-IPTV（4d81a4ae4c0608202d5f53120f3c6e137b4ae573），https://github.com/xisohi/CHINA-IPTV；imDazui/Tvlist-awesome-m3u-m3u8（e2c4e42154a6726e76efad43188a61c6a61f11a8），https://github.com/imDazui/Tvlist-awesome-m3u-m3u8。未复制这些仓库的代码、图片或节目内容；逐文件来源见 regional/catalog.json。内置目录不提供账号、鉴权参数或节目内容授权，北京保留原有列表。
