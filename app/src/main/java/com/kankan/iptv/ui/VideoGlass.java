@@ -80,7 +80,7 @@ final class VideoGlass {
         worker = new Handler(workerThread.getLooper());
         for (View panel : panels) addPanel(panel, false);
         if (debug) Log.i("VideoGlass", "backend=" + (advanced ? "AGSL" : compatibilityOptics ? "OpenGL" : hardwareBlur ? "RenderEffect" : "CPU")
-                + " optics=" + (reference ? "upstream" : "20261027"));
+                + " optics=" + (reference ? "upstream" : advanced ? "linguang-6dp" : "20261027"));
     }
 
     void addPanel(View panel, boolean regular) {
