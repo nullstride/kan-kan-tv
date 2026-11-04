@@ -13,6 +13,7 @@
 | ExoPlayer | 2.19.1 core/extractor/HLS/DASH | Apache-2.0；https://github.com/google/ExoPlayer |
 | AndroidX、Material Components | 版本见 app/build.gradle | Apache-2.0；https://source.android.com / https://github.com/material-components/material-components-android |
 | AndroidLiquidGlassView 参考效果 | 许可副本见 assets/licenses | MIT；Copyright 2025–2026 Donny Yang |
+| apple-music-effect | 启动液面的曲线、光谱折射与光照模型移植为 AGSL；基于 e31a67602ea03659d60de5290f85b657d11ab27d | MIT；Copyright 2026 Travis Fischer；https://github.com/transitive-bullshit/apple-music-effect；许可全文见 LICENSES/apple-music-effect-MIT.txt |
 | 预览风景图片 | docs/preview-image.md 中的原始图片 | Unsplash License；保留来源，未作为独立图片素材售卖 |
 
 许可全文在 LICENSE、LICENSES/ 和 app/src/main/assets/licenses/。播放器共享库可自行修改、重建和替换；本项目不限制为调试 LGPL 修改而进行的逆向工程。

@@ -20,7 +20,7 @@ import java.util.List;
 
 /** A cold-launch decoration in the real Activity. Loading never waits on its animator. */
 final class StartupIntro {
-    static final long SPREAD_MS = 900;
+    static final long SPREAD_MS = 4000;
     static final long EXIT_MS = 220;
     private final ViewGroup host;
     private final StartupIntroView view;
@@ -57,7 +57,7 @@ final class StartupIntro {
     private void start() {
         if (started || !running || destroyed) return;
         started = true;
-        Log.d("StartupIntro", "begin: 900ms spread + 220ms exit");
+        Log.d("StartupIntro", "begin: " + SPREAD_MS + "ms spread + " + EXIT_MS + "ms exit");
         animator = ValueAnimator.ofFloat(0f, SPREAD_MS + EXIT_MS);
         animator.setDuration(SPREAD_MS + EXIT_MS);
         animator.setInterpolator(new LinearInterpolator());

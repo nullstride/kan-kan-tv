@@ -23,8 +23,8 @@ public final class OpenSourceLicenses {
     }
 
     private static void choose(Activity activity) {
-        String[] names = {"MIT", "Apache License 2.0", "GNU LGPL 2.1 或更新版本", "AndroidLiquidGlassView MIT"};
-        String[] files = {"MIT.txt", "Apache-2.0.txt", "LGPL-2.1-or-later.txt", "AndroidLiquidGlassView-MIT.txt"};
+        String[] names = {"MIT", "Apache License 2.0", "GNU LGPL 2.1 或更新版本", "AndroidLiquidGlassView MIT", "Apple Music Effect MIT"};
+        String[] files = {"MIT.txt", "Apache-2.0.txt", "LGPL-2.1-or-later.txt", "AndroidLiquidGlassView-MIT.txt", "apple-music-effect-MIT.txt"};
         new MaterialAlertDialogBuilder(activity).setTitle("选择许可")
                 .setItems(names, (dialog, which) -> {
                     TextView text = new TextView(activity);

@@ -1,127 +1,115 @@
-// A transient oil dome reveals the mark beneath it, following the original
-// Made by Sound optical principle. Its circular front flattens away completely.
+// SPDX-License-Identifier: MIT
+// Adapted from apple-music-effect/src/shaders.ts, Copyright 2026 Travis Fischer.
+// See assets/licenses/apple-music-effect-MIT.txt. The logo is this app's own mark.
 uniform shader mark;
-uniform float radius;
-uniform float2 viewport;
-uniform float phase;
+uniform shader wordmark;
+uniform float filmTime;
+uniform float logoScale;
+uniform float shot;
+uniform float shotFade;
+uniform float opticalDepth;
+uniform float4 sourceBounds;
+uniform float4 spectralSamples[24];
+uniform float2 lens;
+uniform float4 profile;
+uniform float4 ring;
+uniform float ringPhase;
+uniform float4 ripple;
+uniform float4 look;
+uniform float4 lighting;
 
 float square(float x) { return x * x; }
-float fourth(float x) { return square(square(x)); }
-
-float envelope() {
-    return smoothstep(.08, .24, phase) * (1.0 - smoothstep(.52, .99, phase));
+float footprint(float2 p) {
+    return length(p) / lens.x;
 }
-
-float boundary(float2 p) {
-    float distance = length(p) - radius;
-    float front = 113.0 * smoothstep(.10, .92, phase);
-    float lateral = length(p);
-    float crest = exp(-square((lateral - front) / 12.0));
-    return distance - 1.3 * envelope() * crest * cos((lateral - front) * .24);
-}
-
 float surface(float2 p) {
-    float depth = max(0.0, -boundary(p));
-    float section = clamp(depth / max(1.0, radius), 0.0, 1.0);
-    float crown = sqrt(max(0.0, section * (2.0 - section)));
-    float dome = (1.0 - smoothstep(.06, .86, phase)) * 22.0;
-    float mound = exp(-square(length(p) / max(10.0, radius * .9)));
-    float front = 113.0 * smoothstep(.10, .92, phase);
-    float radial = length(p);
-    float wave = exp(-square((radial - front) / 13.0))
-        * cos((radial - front) * .28) * envelope() * 4.4;
-    return max(0.0, dome * mound * crown + wave * smoothstep(0.0, 3.0, depth));
-}
-
-float3 studio(float3 ray) {
-    float softbox = exp(-fourth((ray.x + .47) / .33) - fourth((ray.y + .43) / .65));
-    float strip = exp(-square((ray.x - .64) / .15) - fourth((ray.y - .1) / .85));
-    float roof = exp(-square((ray.y + .82) / .13));
-    // A dark environment with bright, shaped sources gives a clear interior,
-    // a sharp specular core and a softer shoulder instead of a grey wash.
-    return float3(.055, .062, .08) + softbox * float3(1.12, 1.16, 1.22)
-        + strip * float3(.92, .98, 1.08) + roof * float3(.24, .29, .38);
-}
-
-float2 bend(float3 normal, float pathLength, float index) {
-    float3 ray = refract(float3(0, 0, -1), normal, 1.0 / index);
-    return ray.xy / max(.18, -ray.z) * pathLength;
-}
-
-float refractiveIndex(float wavelength, float strength) {
-    // A compact Cauchy model, with exaggerated dispersion on steep moving
-    // slopes so thin spectral fringes remain visible at phone display sizes.
-    return 1.49 + .075 * strength * (1.0 / square(wavelength) - 2.8795);
-}
-
-float3 backdrop(float2 p) {
-    float y = clamp(.5 + p.y / viewport.y, 0.0, 1.0);
-    return y < .5 ? mix(float3(19, 22, 27), float3(11, 13, 17), y * 2.0) / 255.0
-        : mix(float3(11, 13, 17), float3(7, 8, 12), (y - .5) * 2.0) / 255.0;
-}
-
-half4 main(float2 p) {
-    // The settled frame is the source itself: no residual tint, spectral
-    // averaging or glass layer, and one texture lookup during the exit fade.
-    if (phase >= .98) return mark.eval(p);
-    float d = boundary(p);
-    float cover = 1.0 - smoothstep(-.4, .4, d);
-    float material = smoothstep(0.0, .05, phase) * (1.0 - smoothstep(.36, .9, phase));
-    if (cover < .001) {
-        float shadow = exp(-max(0.0, boundary(p - float2(0, 2))) / 3.0) * .14 * material;
-        return half4(0, 0, 0, shadow);
+    float rho = footprint(p);
+    float dist = length(p) * (1.0 - 1.0 / max(rho, .0001));
+    float wave = ring.z > 0.0 ? cos(6.2831853 * (dist - ring.w) / ring.z - ringPhase) : 1.0;
+    float height = ring.x * exp(-square((dist - ring.w) / max(ring.y, .0001))) * wave;
+    if (rho < 1.0 && lens.y > 0.0) {
+        float2 d = p / lens.x;
+        float r2 = dot(d, d);
+        height += lens.y * exp(-profile.x * r2 - profile.y * r2 * r2)
+            * pow(max(0.0, 1.0 - pow(rho, profile.z)), profile.w);
     }
-    const float delta = .32;
-    float2 slope = float2(surface(p + float2(delta, 0)) - surface(p - float2(delta, 0)),
-                          surface(p + float2(0, delta)) - surface(p - float2(0, delta))) / (2.0 * delta);
-    float3 normal = normalize(float3(-slope, 1));
-    float thickness = surface(p);
-    float depth = max(0.0, -d);
-    float fresnel = .035 + .965 * pow(1.0 - normal.z, 5.0);
-    float shoulder = exp(-depth / 1.8);
-    float reflectionWeight = clamp(.018 + fresnel * .72 + shoulder * .26, 0.0, .87);
-    float3 reflection = studio(reflect(float3(0, 0, -1), normal)) * reflectionWeight;
-    float tilt = length(normal.xy) / max(.15, normal.z);
-    float ringLight = exp(-square((tilt - .72) / .24)) * smoothstep(.10, .45, tilt);
-    // The broad ring reflection picks out the changing wave curvature; the
-    // narrow contact glint below it supplies a distinct, polished bright edge.
-    reflection += float3(.82, .91, 1.0) * ringLight * (.075 + .22 * envelope());
-    float facing = square(max(0.0, dot(normal.xy, normalize(float2(-.55, -.83)))));
-    reflection += float3(.90, .94, 1.0) * (.12 + .7 * facing) * exp(-depth / .65) * .52;
-    float caustic = exp(-square((depth - 2.2) / .9)) * square(max(0.0, normal.y)) * .12;
-    reflection += float3(.78, .86, 1.0) * caustic * 1.55;
-    reflection += float3(.70, .79, .92) * exp(-square((depth - 5.0) / 2.8)) * facing * .055;
-    float settle = 1.0 - smoothstep(.58, .98, phase);
-    float2 rawOffset = bend(normal, thickness + 28.0, 1.49);
-    float2 offset = rawOffset * settle;
-    // Keep the central dome a magnifier (at most about 2.8x), without
-    // crossing the optical axis and mirroring the whole mark. The travelling
-    // wave still bends the glyphs locally as it reaches their outer strokes.
-    float radial = length(p);
-    float inward = max(0.0, -dot(offset, p / max(radial, .001)));
-    offset *= min(1.0, radial * .64 / max(inward, .001));
-    float3 colour = backdrop(p + offset) * exp(-float3(.003, .004, .006) * thickness)
-        * (1.0 - reflectionWeight) + reflection;
-    float slopeEnergy = dot(slope, slope);
-    float dispersion = slopeEnergy / (slopeEnergy + .65)
-        * (.18 + .82 * envelope()) * settle;
-    // Five wavelength samples make the colour part of the refracted mark,
-    // not a painted rainbow ring. Gentle slopes and the settled logo stay white.
-    float2 redShift = bend(normal, thickness + 28.0, refractiveIndex(.68, dispersion)) - rawOffset;
-    float2 amberShift = bend(normal, thickness + 28.0, refractiveIndex(.61, dispersion)) - rawOffset;
-    float2 greenShift = bend(normal, thickness + 28.0, refractiveIndex(.55, dispersion)) - rawOffset;
-    float2 cyanShift = bend(normal, thickness + 28.0, refractiveIndex(.50, dispersion)) - rawOffset;
-    float2 blueShift = bend(normal, thickness + 28.0, refractiveIndex(.45, dispersion)) - rawOffset;
-    half4 red = mark.eval(p + offset + redShift * settle);
-    half4 amber = mark.eval(p + offset + amberShift * settle);
-    half4 green = mark.eval(p + offset + greenShift * settle);
-    half4 cyan = mark.eval(p + offset + cyanShift * settle);
-    half4 blue = mark.eval(p + offset + blueShift * settle);
-    half4 ink = half4(.72 * red.r + .28 * amber.r,
-                     .15 * amber.g + .70 * green.g + .15 * cyan.g,
-                     .30 * cyan.b + .70 * blue.b,
-                     max(max(red.a, amber.a), max(green.a, max(cyan.a, blue.a))));
-    ink *= cover * smoothstep(.035, .24, phase);
-    float alpha = cover * material * (1.0 - ink.a);
-    return half4(ink.rgb + clamp(colour, float3(0), float3(1)) * alpha, ink.a + alpha);
+    float reach = 1.0 - smoothstep(0.0, ripple.w * lens.x, length(p));
+    return height + ripple.x * reach * sin(6.2831853 * length(p) / ripple.y - ripple.z);
+}
+float revealAt(float2 q) { return 1.0 - smoothstep(.94, 1.0, footprint(q)); }
+half4 sourceAt(float2 q) {
+    if (shot < .5) {
+        // Isolate the play symbol from the same vector, without another bitmap.
+        float2 original = q * (100.0 / (1.65 * logoScale)) + float2(-34.75, -3.95);
+        if (original.x > -15.0) return half4(0);
+        return mark.eval(original);
+    }
+    return wordmark.eval(q * 100.0);
+}
+float3 studio(float3 ray) {
+    if (ray.z <= 0.0) return float3(0);
+    float2 s = ray.xy / max(ray.z, .05);
+    float key = 1.0 - smoothstep(0.0, .3, length(max(abs(s - float2(-1.5, .1)) - float2(.25, .55), 0.0)));
+    float fill = 1.0 - smoothstep(0.0, .4, length(max(abs(s - float2(1.8, -.2)) - float2(.2, .7), 0.0)));
+    float horizon = lighting.y * smoothstep(1.2, 4.0, length(s));
+    float ringLight = exp(-square((length(s) - .8) / lighting.w)) * smoothstep(.15, .4, length(s));
+    return float3(.95, .97, 1.0) * (lighting.x * (key + .25 * fill) + lighting.z * ringLight + horizon);
+}
+float3 displayColour(float3 c) {
+    c *= float3(.97, 1.0, 1.03) * shotFade;
+    float lum = dot(c, float3(.2126, .7152, .0722));
+    c = max(float3(lum) + (c - float3(lum)) * 1.5, 0.0);
+    float3 over = max(c - .8, 0.0);
+    c = min(c, .8) + over / (1.0 + over / .2);
+    c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), float3(1.0 / 2.4)) - .055, step(.0031308, c));
+    return clamp((c - .012) / .988, 0.0, 1.0);
+}
+float2 projectRay(float2 p, float3 normal, float z, float dispersion, float cauchy) {
+    float index = 1.47 + dispersion * cauchy;
+    float3 ray = refract(float3(0, 0, -1), normal, 1.0 / index);
+    return p + ray.xy * (z + opticalDepth) / max(-ray.z, .001);
+}
+half4 main(float2 pos) {
+    if (filmTime >= 3.25) return wordmark.eval(pos);
+    float2 p = pos / 100.0;
+    // The Gaussian wave is negligible four widths outside its crest. Skip
+    // spectral work on the transparent majority of the drawing region.
+    float extent = lens.x + max(0.0, ring.w) + 4.0 * ring.y;
+    if (dot(p, p) > extent * extent) return half4(0);
+    const float h = .0015;
+    float z = surface(p);
+    float2 grad = float2(surface(p + float2(h, 0)) - surface(p - float2(h, 0)),
+                         surface(p + float2(0, h)) - surface(p - float2(0, h))) / (2.0 * h);
+    if (look.z > 0.0) grad *= min(1.0, look.z / max(length(grad), .000001));
+    float3 normal = normalize(float3(-grad, 1));
+    float energy = dot(grad, grad);
+    float dispersion = look.x * energy / (energy + square(look.y));
+    // All wavelengths project along one monotone line between these endpoints.
+    // If its bounding box misses the artwork, retain reflection but skip empty spectral samples.
+    float2 a = projectRay(p, normal, z, dispersion, spectralSamples[0].w);
+    float2 b = projectRay(p, normal, z, dispersion, spectralSamples[23].w);
+    float2 low = min(a, b), high = max(a, b);
+    float3 colour = float3(0);
+    if (high.x >= sourceBounds.x && high.y >= sourceBounds.y
+            && low.x <= sourceBounds.z && low.y <= sourceBounds.w) {
+        float3 light = float3(0);
+        // Integrate the visible spectrum rather than offsetting the R/G/B channels.
+        for (int i = 0; i < 24; i++) {
+            float4 band = spectralSamples[i];
+            // Full-depth rays may fold and stretch the glyph near the steep rim.
+            float2 q = projectRay(p, normal, z, dispersion, band.w);
+            light += band.rgb * sourceAt(q).a * revealAt(q);
+        }
+        colour = light;
+    }
+    float lum = dot(colour, float3(.2126, .7152, .0722));
+    float lowest = min(colour.r, min(colour.g, colour.b));
+    if (lowest < 0.0) colour = lum > 0.0 ? mix(float3(lum), colour, lum / (lum - lowest)) : float3(0);
+    float r0 = square((1.47 - 1.0) / (1.47 + 1.0));
+    float fresnel = r0 + (1.0 - r0) * pow(1.0 - normal.z, 5.0);
+    colour = colour * (1.0 - fresnel) + look.w * fresnel * studio(reflect(float3(0, 0, -1), normal));
+    colour = displayColour(colour);
+    // Composite light only: flat oil is transparent, never a grey disc.
+    float alpha = max(colour.r, max(colour.g, colour.b));
+    return mix(half4(colour, alpha), wordmark.eval(pos), smoothstep(3.085, 3.25, filmTime));
 }

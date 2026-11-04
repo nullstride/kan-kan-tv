@@ -4,6 +4,8 @@ KanKan TV（看看电视）
 
 应用基础来自 anITer/utv（MIT）。播放器示例衍生文件、ExoPlayer、AndroidX、Material Components 和 Android JNI 头文件分别保留 Apache 2.0 声明。玻璃效果参考保留 Donny Yang 的 MIT 许可。
 
+启动液面的曲线、光谱折射与光照模型移植自 apple-music-effect（MIT，Copyright 2026 Travis Fischer），基于 e31a67602ea03659d60de5290f85b657d11ab27d：https://github.com/transitive-bullshit/apple-music-effect。完整许可见 apple-music-effect-MIT.txt。
+
 完整组件清单与源码：https://github.com/nullstride/kan-kan-tv
 原生源码：native/；归档：third_party/sources/
 

@@ -12,7 +12,9 @@
     "LICENSES/LGPL-2.1-or-later.txt": "58af0d3787aec7d6f8d833535d64879156e7ec23",
     "app/src/main/assets/licenses/LGPL-2.1-or-later.txt": "58af0d3787aec7d6f8d833535d64879156e7ec23",
     "LICENSES/Apache-2.0.txt": "d645695673349e3947e8e5ae42332d0ac3164cd7",
-    "app/src/main/assets/licenses/Apache-2.0.txt": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    "app/src/main/assets/licenses/Apache-2.0.txt": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "LICENSES/apple-music-effect-MIT.txt": "13ce53abbca42db45f704faf537132af34b49243",
+    "app/src/main/assets/licenses/apple-music-effect-MIT.txt": "13ce53abbca42db45f704faf537132af34b49243"
   },
   "attributionLineHashes": {
     "app/src/main/java/com/bjunicom/iptv/player/IRenderView.java": [
