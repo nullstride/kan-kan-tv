@@ -2,9 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="12dp" android:background="@drawable/bg_settings_surface">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
         <TextView android:id="@+id/settings_source_title" style="@style/Widget.BjUnicomIptv.PhoneSettingsLabel" android:layout_width="0dp"
-            android:layout_weight="1" android:paddingStart="12dp" android:text="选择节目源" android:textSize="20sp" />
+            android:layout_weight="1" android:paddingStart="12dp" android:text="选择节目源" android:textSize="15sp" />
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btn_settings_source_close"
             android:layout_width="48dp" android:layout_height="48dp" android:scaleType="center"
             android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_settings_close"

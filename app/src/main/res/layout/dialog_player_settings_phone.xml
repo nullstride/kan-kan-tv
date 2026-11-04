@@ -5,30 +5,30 @@
     android:orientation="vertical">
 
     <LinearLayout android:id="@+id/settings_header"
-        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+        android:layout_width="match_parent" android:layout_height="68dp"
         android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical"
         android:orientation="horizontal" android:paddingLeft="22dp" android:paddingRight="22dp">
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_phone_settings_back"
             android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium" android:text="设置"
-            android:textColor="@color/settings_label" android:textSize="20sp" />
+            android:textColor="@color/settings_label" android:textSize="16sp" />
         <TextView android:id="@+id/tv_phone_settings_status"
             android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="12dp" android:layout_weight="1"
             android:ellipsize="end" android:singleLine="true" android:text="全部已保存"
-            android:textColor="@color/settings_secondary_label" android:textSize="14sp" />
+            android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_cancel"
             style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton"
-            android:layout_height="wrap_content" android:minHeight="48dp" android:paddingLeft="14dp" android:paddingRight="14dp" android:text="取消"
-            android:textSize="16sp" />
+            android:layout_height="48dp" android:paddingLeft="14dp" android:paddingRight="14dp" android:text="取消"
+            android:textSize="14sp" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_save"
             style="@style/Widget.BjUnicomIptv.PrimaryButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_width="124dp" android:layout_height="48dp"
             android:layout_marginStart="8dp" android:background="@drawable/bg_settings_save"
-            android:minWidth="0dp" android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:minHeight="0dp" android:minWidth="0dp" android:paddingLeft="10dp" android:paddingRight="10dp"
             android:text="保存并应用" android:textColor="@color/settings_save_text"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp"
         android:background="@color/settings_separator" />
@@ -36,7 +36,6 @@
     <LinearLayout android:id="@+id/settings_body"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:baselineAligned="false" android:orientation="horizontal">
-        <ScrollView android:layout_width="136dp" android:layout_height="match_parent" android:fillViewport="true">
         <LinearLayout android:id="@+id/settings_categories"
             android:layout_width="136dp" android:layout_height="match_parent"
             android:background="@color/settings_sidebar" android:orientation="vertical"
@@ -48,7 +47,6 @@
             <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_channels"
                 style="@style/Widget.BjUnicomIptv.PhoneSettingsCategory" android:text="频道管理" />
         </LinearLayout>
-        </ScrollView>
         <View android:id="@+id/settings_category_divider"
             android:layout_width="1dp" android:layout_height="match_parent"
             android:background="@color/settings_separator" />
@@ -59,19 +57,19 @@
             <ScrollView android:id="@+id/settings_panel_network"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:clipToPadding="false" android:fillViewport="true"
-                android:paddingStart="20dp" android:paddingTop="12dp"
-                android:paddingEnd="20dp" android:paddingBottom="16dp"
+                android:paddingStart="22dp" android:paddingTop="18dp"
+                android:paddingEnd="22dp" android:paddingBottom="18dp"
                 android:visibility="visible">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical">
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsLabel"
-                        android:text="网络连接" android:textSize="21sp" android:visibility="gone" />
+                        android:text="网络连接" android:textSize="21sp" />
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsHint"
-                        android:layout_marginBottom="12dp" android:text="检测当前配置，修改后统一应用" android:visibility="gone" />
+                        android:layout_marginBottom="12dp" android:text="检测当前配置，修改后统一应用" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:background="@drawable/bg_settings_group" android:clipToOutline="true"
                         android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
                             android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
@@ -85,7 +83,7 @@
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="1dp"
                             android:background="@color/settings_separator" />
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
                             android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
@@ -93,7 +91,7 @@
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
                             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_stream_mode"
                                 style="@style/Widget.BjUnicomIptv.SettingsValueButton"
-                                android:layout_height="wrap_content" android:minHeight="48dp" android:text="路由器代理" android:textSize="16sp" />
+                                android:layout_height="44dp" android:text="路由器代理" android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -101,20 +99,20 @@
                         android:orientation="horizontal">
                         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_check_network_sources"
                             style="@style/Widget.BjUnicomIptv.SettingsCheckButton"
-                            android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="142dp" android:text="检测节目源" />
+                            android:layout_height="44dp" android:minWidth="142dp" android:text="检测节目源" />
                         <TextView android:id="@+id/tv_network_check_source"
                             android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_marginStart="10dp" android:layout_weight="1"
                             android:ellipsize="end" android:maxLines="2"
                             android:text="按当前设置抽查，不会自动保存"
-                            android:textColor="@color/settings_secondary_label" android:textSize="16sp" />
+                            android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
                     </LinearLayout>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_network_advanced"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:layout_width="wrap_content" android:layout_height="44dp"
                         android:background="@android:color/transparent" android:gravity="center_vertical|start"
-                        android:minWidth="0dp" android:padding="0dp"
+                        android:minHeight="0dp" android:minWidth="0dp" android:padding="0dp"
                         android:text="IPTV 连接设置（高级）" android:textAllCaps="false"
-                        android:textColor="@color/settings_link" android:textSize="16sp" />
+                        android:textColor="@color/settings_link" android:textSize="14sp" />
                     <LinearLayout android:id="@+id/network_advanced_section"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="vertical" android:visibility="gone">
@@ -148,20 +146,20 @@
             <ScrollView android:id="@+id/settings_panel_playback"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:clipToPadding="false" android:fillViewport="true"
-                android:paddingStart="20dp" android:paddingTop="12dp"
-                android:paddingEnd="20dp" android:paddingBottom="16dp"
+                android:paddingStart="22dp" android:paddingTop="18dp"
+                android:paddingEnd="22dp" android:paddingBottom="18dp"
                 android:visibility="gone">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical">
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsLabel"
-                        android:text="播放设置" android:textSize="21sp" android:visibility="gone" />
+                        android:text="播放设置" android:textSize="21sp" />
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsHint"
-                        android:layout_marginBottom="12dp" android:text="画面、解码与声音" android:visibility="gone" />
+                        android:layout_marginBottom="12dp" android:text="画面、解码与声音" />
                     <LinearLayout android:id="@+id/ijk_decode_options"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:background="@drawable/bg_settings_group" android:clipToOutline="true"
                         android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
                             android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
@@ -169,7 +167,7 @@
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
                             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_player_core"
                                 style="@style/Widget.BjUnicomIptv.SettingsValueButton"
-                                android:layout_height="wrap_content" android:minHeight="48dp" android:text="IjkMediaPlayer" android:textSize="16sp" />
+                                android:layout_height="44dp" android:text="IjkMediaPlayer" android:textSize="14sp" />
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="1dp"
                             android:background="@color/settings_separator" />
@@ -206,19 +204,19 @@
             <ScrollView android:id="@+id/settings_panel_channels"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:clipToPadding="false" android:fillViewport="true"
-                android:paddingStart="20dp" android:paddingTop="12dp"
-                android:paddingEnd="20dp" android:paddingBottom="16dp"
+                android:paddingStart="22dp" android:paddingTop="18dp"
+                android:paddingEnd="22dp" android:paddingBottom="18dp"
                 android:visibility="gone">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical">
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsLabel"
-                        android:text="频道管理" android:textSize="21sp" android:visibility="gone" />
+                        android:text="频道管理" android:textSize="21sp" />
                     <TextView style="@style/Widget.BjUnicomIptv.PhoneSettingsHint"
-                        android:layout_marginBottom="12dp" android:text="节目来源与频道范围" android:visibility="gone" />
+                        android:layout_marginBottom="12dp" android:text="节目来源与频道范围" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:background="@drawable/bg_settings_group" android:clipToOutline="true"
                         android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                             android:gravity="center_vertical" android:orientation="horizontal"
                             android:paddingLeft="16dp" android:paddingRight="16dp">
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
@@ -226,8 +224,8 @@
                                 android:textColor="@color/settings_label" android:textSize="16sp" />
                             <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_source"
                                 style="@style/Widget.BjUnicomIptv.SettingsValueButton"
-                                android:layout_height="wrap_content" android:minHeight="48dp" android:maxWidth="300dp"
-                                android:text="请选择节目源  ›" android:textSize="16sp" />
+                                android:layout_height="44dp" android:maxWidth="300dp"
+                                android:text="请选择节目源  ›" android:textSize="14sp" />
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="1dp"
                             android:background="@color/settings_separator" />
@@ -238,7 +236,7 @@
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="节目数量不代表可播放数量。修改后请重新检测。"
-                        android:textColor="@color/settings_secondary_label" android:textSize="16sp" />
+                        android:textColor="@color/settings_secondary_label" android:textSize="14sp" />
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_licenses"
                         style="@style/Widget.BjUnicomIptv.SettingsAction"
                         android:layout_marginTop="12dp" android:text="开源许可" />

@@ -248,8 +248,8 @@
             style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton" android:text="取消" />
         <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_save"
             style="@style/Widget.BjUnicomIptv.PrimaryButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp"
-            android:background="@drawable/bg_settings_save" android:minHeight="48dp" android:minWidth="0dp"
+            android:layout_width="142dp" android:layout_height="48dp" android:layout_marginStart="12dp"
+            android:background="@drawable/bg_settings_save" android:minHeight="0dp" android:minWidth="0dp"
             android:text="保存并应用" android:textColor="@color/settings_save_text" android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

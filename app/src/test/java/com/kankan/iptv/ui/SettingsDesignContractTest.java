@@ -62,9 +62,7 @@ public class SettingsDesignContractTest {
             AlertDialog settings = openSettings(life.get());
             LinearLayout categories = settings.findViewById(R.id.settings_categories);
             assertEquals(136, categories.getLayoutParams().width);
-            assertEquals(android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                    settings.findViewById(R.id.settings_header).getLayoutParams().height);
-            assertTrue(settings.findViewById(R.id.settings_header).getMinimumHeight() >= 56);
+            assertEquals(68, settings.findViewById(R.id.settings_header).getLayoutParams().height);
             assertEquals(52, settings.findViewById(R.id.settings_panel_playback)
                     .findViewById(R.id.cb_settings_mediacodec).getMinimumHeight());
             int[] switches = {

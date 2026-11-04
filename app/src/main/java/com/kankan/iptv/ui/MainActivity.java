@@ -1936,11 +1936,10 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < titles.length; i++) {
             final int action = i;
             LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
+            row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(10), dp(16), dp(10));
-            row.setMinimumHeight(dp(64));
-            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setPadding(dp(12), 0, dp(12), 0);
+            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
             row.setContentDescription(titles[i]);
             row.setFocusable(true);
             row.setClickable(true);
@@ -1948,16 +1947,15 @@ public class MainActivity extends AppCompatActivity {
             for (int part = 0; part < 2; part++) {
                 TextView label = new TextView(this);
                 label.setText(part == 0 ? titles[i] : hints[i]);
-                label.setTextSize(part == 0 ? 16 : 14);
-                if (part == 0) label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                label.setTextSize(part == 0 ? 13 : 11);
                 label.setTextColor(getResources().getColor(part == 0 ? R.color.text_primary : R.color.text_secondary));
-                label.setSingleLine(false);
-                label.setMaxLines(2);
+                label.setSingleLine(true);
+                label.setEllipsize(TextUtils.TruncateAt.END);
                 label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 GlassForeground.protect(label, false);
-                LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (part == 1) labelParams.topMargin = dp(3);
+                LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(part == 0 ? 0
+                        : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, part == 0 ? 1 : 0);
+                if (part == 1) labelParams.leftMargin = dp(8);
                 row.addView(label, labelParams);
             }
             row.setOnClickListener(v -> {
@@ -1985,7 +1983,6 @@ public class MainActivity extends AppCompatActivity {
             items.addView(row);
         }
         ViewGroup.LayoutParams params = menu.getLayoutParams();
-        params.width = Math.min(dp(300), Math.max(dp(1), hudOverlay.getWidth() - dp(56)));
         params.height = Math.min(dp(364), Math.max(dp(88), hudOverlay.getHeight() - dp(83)));
         menu.setLayoutParams(params);
         menu.setVisibility(View.VISIBLE);
@@ -2025,7 +2022,6 @@ public class MainActivity extends AppCompatActivity {
         View view = LayoutInflater.from(this).inflate(DeviceUi.isPhone(this)
                 ? R.layout.dialog_player_settings_phone : R.layout.dialog_player_settings, null);
         configurePhoneSettings(view);
-        if (DeviceUi.isPhone(this)) PhoneSettingsUi.readableRows(view);
         if (sourceNetworkController != null) sourceNetworkController.bindSettings(view);
         RadioGroup rgStreamMode = view.findViewById(R.id.rg_stream_mode);
         Button streamModeButton = view.findViewById(R.id.btn_settings_stream_mode);
