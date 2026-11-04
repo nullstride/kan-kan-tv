@@ -17,9 +17,9 @@ import java.io.InputStream;
 /** API 33 boundary. Only the backdrop is shaded; Android draws children normally afterwards. */
 @TargetApi(33)
 final class GlassLens {
-    private static final float LINGUANG_RADIUS_DP = 6f;
+    private static final float LINGUANG_RADIUS_DP = 5f;
     private static final float LINGUANG_SAMPLE_LIMIT_DP = 20f;
-    private static final float LINGUANG_STRENGTH = .70f;
+    private static final float LINGUANG_STRENGTH = .35f;
     // Independent of scattering; the approved preview leaves highlight compression off.
     private static final float REGULAR_STRENGTH = 0f;
     private final RuntimeShader lens;

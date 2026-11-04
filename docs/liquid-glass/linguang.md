@@ -1,14 +1,14 @@
 # 鳞光玻璃
 
-2026-11-04 确认的侧栏内层材质。它延续原来的九点采样柔化与叠影，在弱细节区域用同一种采样核补充周围内容，不额外生成纹理。
+侧栏内层材质，参数于 2026-11-05 调整。它延续原来的九点采样柔化与叠影，在弱细节区域用同一种采样核补充周围内容，不额外生成纹理。
 
 ## 默认参数
 
 | 参数 | 数值 |
 | --- | --- |
-| 内部基础采样半径 | 6 dp |
+| 内部基础采样半径 | 5 dp |
 | 弱区域采样上限 | 20 dp |
-| 弱区域补充强度 | 70% |
+| 弱区域补充强度 | 35%（此前 70% 的一半） |
 | 亮部压缩 | 关闭，独立于采样 |
 | 边缘基础采样半径 | 0.75 dp |
 
@@ -45,7 +45,7 @@ adb -s <device-serial> shell am start -S -n com.kankan.iptv/.ui.GlassLabActivity
 node tools/glass-device-check.js <device-serial> <output-directory> --regular
 ```
 
-## 本轮验证
+## 初版验证（2026-11-04，6 dp / 70%）
 
 - `tools\aio.cmd build --isolated-network` 成功；153 项单元测试通过，零失败、零跳过。
 - vivo PA2455 / Android 14 安装并运行 debug 包。Regular 照片、纯白、纯黑、棋盘、强制降级、SurfaceView、TextureView、面板隐藏八组夹具完成，日志未出现 AGSL 初始化/绘制错误或 Java 崩溃。
