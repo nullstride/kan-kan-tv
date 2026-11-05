@@ -114,6 +114,8 @@ final class StartupIntro {
         dispatchPending();
     }
 
+    boolean isRunning() { return running; }
+
     void onResume() { resumed = true; dispatchPending(); }
 
     void onPause() {

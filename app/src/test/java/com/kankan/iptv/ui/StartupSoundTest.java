@@ -38,7 +38,7 @@ public class StartupSoundTest {
         assertEquals(1, player.releases);
     }
 
-    @Test public void silentModeOrZeroVolumeLeavesTheOpeningSilent() {
+    @Test public void mutedMediaLeavesTheOpeningSilent() {
         Player player = new Player();
         StartupSound sound = new StartupSound(player, () -> false);
         player.ready.run();

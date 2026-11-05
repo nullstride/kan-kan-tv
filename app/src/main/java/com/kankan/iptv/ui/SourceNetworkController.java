@@ -51,6 +51,7 @@ class SourceNetworkController {
     private boolean closed;
     private long lastFailureNotice;
     private boolean automaticCheck;
+    private boolean pendingOpeningFailure;
     private String lastAutomaticKey = "";
     private final Runnable networkChanged = this::checkNetworkChange;
     private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
@@ -105,7 +106,9 @@ class SourceNetworkController {
     }
 
     void start() {
+        if (closed || resumed || activity.afterStartupIntro(this::start)) return;
         resumed = true;
+        android.util.Log.d("StartupIntro", "network checks enabled");
         checkNetworkChange();
         if (connectivity == null || observing || closed) return;
         try {
@@ -141,6 +144,15 @@ class SourceNetworkController {
 
     void playbackFailed(boolean networkFailure) {
         if (!networkFailure || dialog != null || closed || activity.isEditingSettings()) return;
+        if (activity.afterStartupIntro(() -> {
+            if (pendingOpeningFailure) {
+                pendingOpeningFailure = false;
+                playbackFailed(true);
+            }
+        })) {
+            pendingOpeningFailure = true;
+            return;
+        }
         long now = android.os.SystemClock.elapsedRealtime();
         NetworkSnapshot network = NetworkSnapshot.read(activity);
         String key = network.fingerprint + ":" + settings.getSourceRegion() + ":" + settings.getIspProvider()
@@ -157,6 +169,7 @@ class SourceNetworkController {
     }
 
     void playbackRequested() {
+        pendingOpeningFailure = false;
         if (!automaticCheck) return;
         cancelCheck();
         if (dialog != null) { AlertDialog previous = dialog; dialog = null; previous.dismiss(); }
@@ -175,6 +188,7 @@ class SourceNetworkController {
                 .setNegativeButton("稍后", (d, w) -> dialog = null).create();
         dialog.setOnDismissListener(d -> { if (dialog == d) dialog = null; });
         NetworkDialogUi.show(activity, dialog);
+        android.util.Log.d("StartupIntro", "network notice shown");
         NetworkDialogUi.fit(activity, dialog, 520);
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
             TextView button = dialog.getButton(which);
@@ -540,6 +554,7 @@ class SourceNetworkController {
 
     void stop() {
         resumed = false;
+        pendingOpeningFailure = false;
         main.removeCallbacks(networkChanged);
         if (observing) {
             try { connectivity.unregisterNetworkCallback(callback); } catch (RuntimeException ignored) { }

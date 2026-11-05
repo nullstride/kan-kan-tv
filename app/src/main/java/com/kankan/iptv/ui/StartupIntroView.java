@@ -12,10 +12,12 @@ import android.graphics.SweepGradient;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /** Scene-owned glass: no screen capture, player readback, or per-frame bitmap allocation. */
-final class StartupIntroView extends View {
+final class StartupIntroView extends FrameLayout {
     private final Runnable firstFrame;
     private final Runnable frameCommitted = this::startAfterCommit;
     private final Paint background = new Paint();
@@ -35,12 +37,15 @@ final class StartupIntroView extends View {
     private final RectF landingBounds = new RectF();
     private final RectF movingLogoBounds = new RectF();
     private StartupGlassShader optics;
+    private StartupGlassTexture texture;
+    private boolean textureFailed;
     private boolean posted, opticsAttempted, released, landingChecked, hasLanding, contentPrepared;
     private float phase, exit, unit = 1f;
 
     StartupIntroView(Context context, Runnable firstFrame, ImageView landingLogo, StartupBrandMark brand,
                      View playerContent) {
         super(context);
+        setWillNotDraw(false);
         this.firstFrame = firstFrame;
         this.playerContent = playerContent;
         contentAlpha = playerContent == null ? 1f : playerContent.getAlpha();
@@ -60,6 +65,21 @@ final class StartupIntroView extends View {
         setFocusable(false);
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!isHardwareAccelerated() || released || texture != null || textureFailed) return;
+        texture = new StartupGlassTexture(getContext(), brand, firstFrame, () -> {
+            textureFailed = true;
+            texture.release();
+            removeView(texture);
+            texture = null;
+            posted = false;
+            invalidate();
+        });
+        int size = Math.round(432f * unit);
+        addView(texture, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+    }
+
     void setElapsed(float milliseconds) {
         if (!contentPrepared && milliseconds >= StartupIntro.SETTLED_MS) {
             contentPrepared = true;
@@ -73,6 +93,10 @@ final class StartupIntroView extends View {
         phase = Math.max(0f, Math.min(1f, milliseconds / StartupIntro.SPREAD_MS));
         exit = smooth(StartupIntro.SPREAD_MS,
                 StartupIntro.SPREAD_MS + StartupIntro.EXIT_MS, milliseconds);
+        if (texture != null) {
+            if (milliseconds >= StartupIntro.SETTLED_MS) texture.setVisibility(INVISIBLE);
+            else texture.setFilmTime(phase * 4f);
+        }
         background.setAlpha(Math.round(255f * (1f - exit)));
         if (landingIdentity != null) {
             landingIdentity.setAlpha(identityAlpha * smooth(.6f, 1f, exit));
@@ -80,10 +104,23 @@ final class StartupIntroView extends View {
         invalidate();
     }
 
-    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+    private void fitUnit(int w, int h) {
         float density = getResources().getDisplayMetrics().density;
         float fit = Math.min(Math.min(w, h) / density / 360f, Math.max(w, h) / density / 780f);
         unit = density * 1.35f * Math.max(.65f, Math.min(1.3f, fit));
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        fitUnit(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
+        if (texture != null) {
+            FrameLayout.LayoutParams bounds = (FrameLayout.LayoutParams) texture.getLayoutParams();
+            bounds.width = bounds.height = Math.round(432f * unit);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        fitUnit(w, h);
         background.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{0xff13161b, 0xff0b0d11, 0xff07080c}, new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
     }
@@ -95,7 +132,9 @@ final class StartupIntroView extends View {
             posted = true;
             // The first submission also uploads artwork and prepares the GPU pipeline.
             // Start the film after that frame commits, so preparation cannot skip its opening frames.
-            if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated()) {
+            if (texture != null) {
+                // Its first presented frame starts the same movie clock and audio cue.
+            } else if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated()) {
                 getViewTreeObserver().registerFrameCommitCallback(frameCommitted);
             } else postOnAnimation(firstFrame);
         }
@@ -103,6 +142,7 @@ final class StartupIntroView extends View {
             drawExit(canvas);
             return;
         }
+        if (texture != null && phase * 4f < 3.25f) return;
         // An oil dome spreads in every direction, then flattens out of sight.
         // Its footprint is a reveal front, never the logo's final container.
         float spread = Math.min(1f, phase / .78f);
@@ -111,6 +151,11 @@ final class StartupIntroView extends View {
         canvas.save();
         canvas.translate(getWidth() * .5f, getHeight() * .5f);
         canvas.scale(unit, unit);
+        if (phase * 4f >= 3.25f) {
+            brand.drawWordmark(canvas, 1f);
+            canvas.restore();
+            return;
+        }
         if (!opticsAttempted && canvas.isHardwareAccelerated()) {
             opticsAttempted = true;
             if (Build.VERSION.SDK_INT >= 33) {
@@ -238,6 +283,11 @@ final class StartupIntroView extends View {
             ((StartupContentLayout) playerContent).setCovered(false);
         }
         if (optics != null) optics.release();
+        if (texture != null) {
+            texture.release();
+            removeView(texture);
+            texture = null;
+        }
         optics = null;
         brand.release();
         background.setShader(null);

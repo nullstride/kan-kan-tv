@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.SoundPool;
+import android.os.Build;
 import android.util.Log;
 
 /** An optional, preloaded opening cue. Loading never holds the animation clock. */
@@ -30,14 +31,17 @@ final class StartupSound {
         try {
             AudioManager manager = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
             player = new NativePlayer(app, resource);
-            return new StartupSound(player, () -> manager != null
-                    && manager.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
-                    && manager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0);
+            return new StartupSound(player, () -> mediaAudible(manager));
         } catch (RuntimeException error) {
             if (player != null) player.release();
             Log.w("StartupIntro", "Opening audio unavailable; continuing silently", error);
             return null;
         }
+    }
+
+    static boolean mediaAudible(AudioManager manager) {
+        return manager != null && manager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0
+                && (Build.VERSION.SDK_INT < 23 || !manager.isStreamMute(AudioManager.STREAM_MUSIC));
     }
 
     StartupSound(Player player, Audible audible) {

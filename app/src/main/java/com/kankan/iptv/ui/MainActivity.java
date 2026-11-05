@@ -338,6 +338,12 @@ public class MainActivity extends AppCompatActivity {
 
     boolean isEditingSettings() { return activeSettingsDialog != null && activeSettingsDialog.isShowing(); }
 
+    boolean afterStartupIntro(Runnable action) {
+        if (startupIntro == null || !startupIntro.isRunning()) return false;
+        startupIntro.whenFinished(action);
+        return true;
+    }
+
     SourceNetworkController.CheckConfig networkCheckConfig() {
         if (activeSettingsDialog != null && activeSettingsDialog.isShowing()) {
             RadioGroup mode = activeSettingsDialog.findViewById(R.id.rg_stream_mode);

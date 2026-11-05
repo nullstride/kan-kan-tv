@@ -34,6 +34,17 @@ public class StartupIntroTest {
         return ReflectionHelpers.getField(activity, "startupIntro");
     }
 
+    @Test public void openingAudioFollowsMediaVolumeWhileTheRingerStaysInVibrate() {
+        android.media.AudioManager manager = (android.media.AudioManager)
+                context.getSystemService(Context.AUDIO_SERVICE);
+        manager.setRingerMode(android.media.AudioManager.RINGER_MODE_VIBRATE);
+        manager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0);
+        assertTrue(StartupSound.mediaAudible(manager));
+        manager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0);
+        assertFalse(StartupSound.mediaAudible(manager));
+        assertEquals(android.media.AudioManager.RINGER_MODE_VIBRATE, manager.getRingerMode());
+    }
+
     @Test public void firstUseInitializesTheRealPageButDefersTheSourcePicker() {
         try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
             MainActivity activity = controller.get();
@@ -74,6 +85,61 @@ public class StartupIntroTest {
             assertNotNull(controller.get().findViewById(R.id.startup_intro));
             assertNotNull(ReflectionHelpers.getField(controller.get(), "currentChannel"));
             assertNotNull(controller.get().findViewById(R.id.ijk_video_view));
+        }
+    }
+
+    @Test public void changedNetworkIsCheckedOnlyAfterTheOpeningHasLeftTheScreen() {
+        IptvSettings prefs = new IptvSettings(context);
+        prefs.setIspProvider(IptvSettings.ISP_BEIJING_UNICOM);
+        prefs.setLastNetworkFingerprint("previous-test-network");
+        try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
+            MainActivity activity = life.get();
+            SourceNetworkController network = ReflectionHelpers.getField(activity, "sourceNetworkController");
+            assertFalse(ReflectionHelpers.getField(network, "resumed"));
+            assertNull(ShadowDialog.getLatestDialog());
+            intro(activity).finish();
+            assertNull(activity.findViewById(R.id.startup_intro));
+            assertTrue(ReflectionHelpers.getField(network, "resumed"));
+            assertNotNull(ShadowDialog.getLatestDialog());
+            assertTrue(ShadowDialog.getLatestDialog().isShowing());
+        }
+    }
+
+    @Test public void aPlaybackFailureCannotShowNetworkUiOverTheOpening() {
+        new IptvSettings(context).setIspProvider(IptvSettings.ISP_BEIJING_UNICOM);
+        try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
+            MainActivity activity = life.get();
+            SourceNetworkController network = ReflectionHelpers.getField(activity, "sourceNetworkController");
+            network.playbackFailed(true);
+            network.playbackFailed(true);
+            assertNull(ShadowDialog.getLatestDialog());
+            intro(activity).finish();
+            assertNotNull(ShadowDialog.getLatestDialog());
+            assertTrue(ShadowDialog.getLatestDialog().isShowing());
+        }
+    }
+
+    @Test public void recoveredPlaybackDiscardsAnOpeningFailureInsteadOfShowingAStaleNotice() {
+        new IptvSettings(context).setIspProvider(IptvSettings.ISP_BEIJING_UNICOM);
+        try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
+            MainActivity activity = life.get();
+            SourceNetworkController network = ReflectionHelpers.getField(activity, "sourceNetworkController");
+            network.playbackFailed(true);
+            network.playbackSucceeded();
+            intro(activity).finish();
+            assertNull(ShadowDialog.getLatestDialog());
+        }
+    }
+
+    @Test public void backgroundingDiscardsAnOpeningFailureBeforeTheNextResume() {
+        new IptvSettings(context).setIspProvider(IptvSettings.ISP_BEIJING_UNICOM);
+        try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
+            SourceNetworkController network = ReflectionHelpers.getField(life.get(), "sourceNetworkController");
+            network.playbackFailed(true);
+            life.pause();
+            assertNull(ShadowDialog.getLatestDialog());
+            life.resume();
+            assertNull(ShadowDialog.getLatestDialog());
         }
     }
 
