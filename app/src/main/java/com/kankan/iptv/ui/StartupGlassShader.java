@@ -75,8 +75,8 @@ final class StartupGlassShader {
         wordInkBounds[2] = brand.inkBounds.right / 100f;
         wordInkBounds[3] = brand.inkBounds.bottom / 100f;
         RenderEffect glow = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(new float[]{
-                .12f,0,0,0,0, 0,.16f,0,0,0, 0,0,.24f,0,0, 0,0,0,.24f,0
-        }), RenderEffect.createBlurEffect(1.25f * RENDER_SCALE, 1.25f * RENDER_SCALE, Shader.TileMode.DECAL));
+                .11f,0,0,0,0, 0,.14f,0,0,0, 0,0,.19f,0,0, 0,0,0,.20f,0
+        }), RenderEffect.createBlurEffect(1.35f * RENDER_SCALE, 1.35f * RENDER_SCALE, Shader.TileMode.DECAL));
         RenderEffect bloom = RenderEffect.createBlendModeEffect(glow, RenderEffect.createOffsetEffect(0, 0), BlendMode.PLUS);
         for (int i = 0; i < layers.length; i++) {
             int half = layerSizes[i] / 2;
@@ -95,14 +95,17 @@ final class StartupGlassShader {
         }
         boolean word = filmTime >= 1.465f;
         float t = word ? filmTime - 1.465f : filmTime;
-        float spread = word ? 1.9f : 1f;
+        // Begin the word shot at the receded symbol's scale, then open to the full line.
+        // A full-width dome on the cut makes the small opening look like a heavy grey disc.
+        float spread = word ? mix(1.15f, 1.9f, ease(0f, .35f, t)) : 1f;
         float settle = word ? ease(.375f, .58f, t) : ICON_SETTLE.at(t);
         float radius = word ? WORD_RADIUS.at(t) : ICON_RADIUS.at(t);
-        float height = word ? WORD_HEIGHT.at(t) : ICON_HEIGHT.at(t) * .9f;
+        float height = word ? WORD_HEIGHT.at(t) * .92f : ICON_HEIGHT.at(t) * .9f;
         float ringWidth = (word ? .06f : .02f) * spread;
         float ringReach = word ? 0f : ICON_REACH.at(t);
         float extent = (radius * spread + ringReach + 4f * ringWidth) * 100f;
         float fade = word ? mix(.3f, 1f, ease(0, .035f, t)) : ease(.04f, .25f, t);
+        float gloss = word ? .42f * WORD_GLOSS.at(t) : 1f - .85f * ease(1.2f, 1.465f, t);
         shader.setFloatUniform("filmTime", filmTime);
         float logoScale = word ? 1f : ICON_RECEDE.at(t);
         shader.setFloatUniform("logoScale", logoScale);
@@ -113,7 +116,9 @@ final class StartupGlassShader {
         shader.setFloatUniform("shot", word ? 1f : 0f);
         shader.setFloatUniform("shotFade", fade);
         // Transient circular footprints, with no permanent glass container.
-        shader.setFloatUniform("lens", radius * spread, height * spread);
+        // The horizontal wordmark is wider, but its strokes are not taller.
+        // Widen the footprint without doubling the dome's vertical thickness.
+        shader.setFloatUniform("lens", radius * spread, height);
         shader.setFloatUniform("opticalDepth", spread);
         shader.setFloatUniform("profile", word ? 0f : mix(.4597f,.1004f,settle),
                 word ? 0f : mix(.7245f,.4008f,settle), word ? mix(2f,11.67f,settle) : 45f,
@@ -121,11 +126,11 @@ final class StartupGlassShader {
         shader.setFloatUniform("ring", (word ? WORD_RING.at(t) : ICON_RING.at(t)) * spread,
                 ringWidth, word ? .06f * spread : 0f, ringReach);
         shader.setFloatUniform("ringPhase", word ? t * .08f * 6.2831853f / .06f : 0f);
-        shader.setFloatUniform("ripple", word ? .005f * spread * (float)Math.exp(-t / .5f) * (1f-settle) : 0f,
+        shader.setFloatUniform("ripple", word ? .005f * (float)Math.exp(-t / .5f) * (1f-settle) : 0f,
                 .08f * spread, t * .4f * 6.2831853f / .08f, .9f);
-        shader.setFloatUniform("look", word ? 60f * mix(.2f,1f,ease(.375f,.58f,t)) : 100f * mix(.3f,1f,ease(.1f,.21f,t)),
-                word ? .3f : .9f, word ? 0f : 1.4f, word ? WORD_GLOSS.at(t) : 1f);
-        shader.setFloatUniform("lighting", word ? 2f : 4f, word ? .25f : 6f, word ? 1.3f : 0f, .45f);
+        shader.setFloatUniform("look", word ? 56f * mix(.2f,1f,ease(.375f,.58f,t)) : 85f * mix(.3f,1f,ease(.1f,.21f,t)),
+                word ? .3f : .9f, word ? 0f : 1.4f, gloss);
+        shader.setFloatUniform("lighting", word ? 2f : 4f, word ? .12f : 6f, word ? .9f : 0f, .45f);
         paint.setAlpha(Math.round(255f * opacity));
         // Keep the same pixel density, but do not blur a full-size empty square
         // while the footprint is small. Reuse three sizes rather than reallocating every frame.

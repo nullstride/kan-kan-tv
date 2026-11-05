@@ -26,6 +26,8 @@ final class StartupIntroView extends View {
     private final RectF body = new RectF();
     private final Path clip = new Path();
     private final StartupBrandMark brand;
+    private final View playerContent;
+    private final float contentAlpha;
     private final ImageView landingLogo;
     private final View landingIdentity;
     private final float landingAlpha, identityAlpha;
@@ -33,12 +35,20 @@ final class StartupIntroView extends View {
     private final RectF landingBounds = new RectF();
     private final RectF movingLogoBounds = new RectF();
     private StartupGlassShader optics;
-    private boolean posted, opticsAttempted, released, landingChecked, hasLanding;
+    private boolean posted, opticsAttempted, released, landingChecked, hasLanding, contentPrepared;
     private float phase, exit, unit = 1f;
 
-    StartupIntroView(Context context, Runnable firstFrame, ImageView landingLogo) {
+    StartupIntroView(Context context, Runnable firstFrame, ImageView landingLogo, StartupBrandMark brand,
+                     View playerContent) {
         super(context);
         this.firstFrame = firstFrame;
+        this.playerContent = playerContent;
+        contentAlpha = playerContent == null ? 1f : playerContent.getAlpha();
+        // Keep layout and playback active, but avoid drawing panels behind an opaque opening.
+        if (playerContent != null) playerContent.setAlpha(0f);
+        if (playerContent instanceof StartupContentLayout) {
+            ((StartupContentLayout) playerContent).setCovered(true);
+        }
         this.landingLogo = landingLogo;
         landingIdentity = landingLogo == null ? null : (View) landingLogo.getParent();
         landingAlpha = landingLogo == null ? 1f : landingLogo.getAlpha();
@@ -46,11 +56,19 @@ final class StartupIntroView extends View {
         // One mark owns the transition; restore the real one at the same bounds.
         if (landingLogo != null) landingLogo.setAlpha(0f);
         if (landingIdentity != null) landingIdentity.setAlpha(0f);
-        brand = new StartupBrandMark(context.getResources());
+        this.brand = brand;
         setFocusable(false);
     }
 
     void setElapsed(float milliseconds) {
+        if (!contentPrepared && milliseconds >= StartupIntro.SETTLED_MS) {
+            contentPrepared = true;
+            // Prepare the hidden page during the settled hold, before the exit reveals it.
+            if (playerContent != null) playerContent.setAlpha(contentAlpha);
+            if (playerContent instanceof StartupContentLayout) {
+                ((StartupContentLayout) playerContent).setCovered(false);
+            }
+        }
         // Begin spreading on the first animated frame; no stationary bead lead-in.
         phase = Math.max(0f, Math.min(1f, milliseconds / StartupIntro.SPREAD_MS));
         exit = smooth(StartupIntro.SPREAD_MS,
@@ -215,6 +233,10 @@ final class StartupIntroView extends View {
         }
         if (landingLogo != null) landingLogo.setAlpha(landingAlpha);
         if (landingIdentity != null) landingIdentity.setAlpha(identityAlpha);
+        if (playerContent != null) playerContent.setAlpha(contentAlpha);
+        if (playerContent instanceof StartupContentLayout) {
+            ((StartupContentLayout) playerContent).setCovered(false);
+        }
         if (optics != null) optics.release();
         optics = null;
         brand.release();

@@ -241,9 +241,11 @@ public class MainActivity extends AppCompatActivity {
         setTheme(R.style.Theme_BjUnicomIptv);
         super.onCreate(savedInstanceState);
         if (DeviceUi.isPhone(this)) PhoneWindow.configure(getWindow());
-        setContentView(DeviceUi.isPhone(this) ? R.layout.activity_main_phone : R.layout.activity_main);
         boolean coldStart = ((IptvApplication) getApplication()).consumeColdStartIntro();
-        startupIntro = StartupIntro.attach(this, coldStart && savedInstanceState == null, getIntent());
+        StartupIntro.Preparation preparation =
+                StartupIntro.prepare(this, coldStart && savedInstanceState == null, getIntent());
+        setContentView(DeviceUi.isPhone(this) ? R.layout.activity_main_phone : R.layout.activity_main);
+        startupIntro = StartupIntro.attach(this, preparation);
 
         repository = ChannelRepository.getInstance(this);
         repository.addOnChannelsChangedListener(channelsChangedListener);

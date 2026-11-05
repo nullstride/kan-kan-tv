@@ -3,10 +3,12 @@
     <style name="Theme.Kankan.Startup" parent="Theme.BjUnicomIptv">
         <item name="android:windowBackground">@color/startup_background</item>
         <item name="android:windowSplashScreenBackground">@color/startup_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_startup_ripple</item>
-        <item name="android:windowSplashScreenAnimationDuration">900</item>
+        <!-- A non-null transparent drawable suppresses the system icon without
+             falling back to the launcher logo before the real glass animation. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_startup_transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
         <!-- Match PhoneWindow's full-display canvas before Activity creation;
-             otherwise a side cutout shifts the system icon's centre. -->
+             otherwise a side cutout shifts the first app frame's centre. -->
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
 </resources>

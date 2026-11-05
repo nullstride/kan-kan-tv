@@ -39,11 +39,13 @@ public class StartupIntroTest {
             MainActivity activity = controller.get();
             assertNotNull(activity.findViewById(R.id.root_container));
             assertNotNull(activity.findViewById(R.id.startup_intro));
+            assertEquals(0f, activity.findViewById(R.id.root_container).getAlpha(), 0f);
             assertNotNull(ReflectionHelpers.getField(activity, "sourceNetworkController"));
             assertNull(ShadowDialog.getLatestDialog());
             assertEquals(0f, activity.findViewById(R.id.waiting_logo).getAlpha(), 0f);
             intro(activity).finish();
             assertNull(activity.findViewById(R.id.startup_intro));
+            assertEquals(1f, activity.findViewById(R.id.root_container).getAlpha(), 0f);
             assertEquals(1f, activity.findViewById(R.id.waiting_logo).getAlpha(), 0f);
             assertEquals(1f, activity.findViewById(R.id.preview_label).getAlpha(), 0f);
             assertNotNull(ShadowDialog.getLatestDialog());
@@ -55,6 +57,7 @@ public class StartupIntroTest {
         try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
             controller.pause();
             assertNull(controller.get().findViewById(R.id.startup_intro));
+            assertEquals(1f, controller.get().findViewById(R.id.root_container).getAlpha(), 0f);
             assertEquals(1f, controller.get().findViewById(R.id.waiting_logo).getAlpha(), 0f);
             assertEquals(1f, controller.get().findViewById(R.id.preview_label).getAlpha(), 0f);
             assertNull(ShadowDialog.getLatestDialog());
@@ -71,6 +74,21 @@ public class StartupIntroTest {
             assertNotNull(controller.get().findViewById(R.id.startup_intro));
             assertNotNull(ReflectionHelpers.getField(controller.get(), "currentChannel"));
             assertNotNull(controller.get().findViewById(R.id.ijk_video_view));
+        }
+    }
+
+    @Test public void thePageIsPreparedDuringTheSettledHoldBeforeTheExitRevealsIt() {
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class, launcher()).setup().visible()) {
+            MainActivity activity = controller.get();
+            assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.root_container).getVisibility());
+            assertEquals(0f, activity.findViewById(R.id.root_container).getAlpha(), 0f);
+            StartupIntroView decoration = activity.findViewById(R.id.startup_intro);
+            decoration.setElapsed(StartupIntro.SETTLED_MS);
+            assertEquals(1f, activity.findViewById(R.id.root_container).getAlpha(), 0f);
+            assertNotNull(activity.findViewById(R.id.startup_intro));
+            assertNull(ShadowDialog.getLatestDialog());
+            intro(activity).finish();
+            assertEquals(1f, activity.findViewById(R.id.root_container).getAlpha(), 0f);
         }
     }
 

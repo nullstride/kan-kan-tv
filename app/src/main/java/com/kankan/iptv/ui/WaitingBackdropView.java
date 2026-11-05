@@ -6,21 +6,42 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import androidx.appcompat.widget.AppCompatImageView;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /** A six-second coastal loop, with one reusable mesh and no decoded video or frame bitmaps. */
 public final class WaitingBackdropView extends AppCompatImageView {
+    private static final Executor SURF_WORKER = Executors.newSingleThreadExecutor(task -> {
+        Thread worker = new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            task.run();
+        }, "Coastal preparation");
+        worker.setDaemon(true);
+        return worker;
+    });
+    private final Executor surfWorker;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private boolean initialized = true;
     private CoastalSurf surf;
+    private Bitmap preparingPhoto;
+    private int preparationGeneration;
     private ValueAnimator motion;
     private float progress;
     private long lastFrame;
 
     public WaitingBackdropView(Context context, AttributeSet attributes) {
+        this(context, attributes, SURF_WORKER);
+    }
+
+    WaitingBackdropView(Context context, AttributeSet attributes, Executor surfWorker) {
         super(context, attributes);
+        this.surfWorker = surfWorker;
     }
 
     @Override protected void onAttachedToWindow() {
@@ -31,6 +52,8 @@ public final class WaitingBackdropView extends AppCompatImageView {
     @Override protected void onDetachedFromWindow() {
         stopMotion();
         surf = null;
+        preparingPhoto = null;
+        preparationGeneration++;
         super.onDetachedFromWindow();
     }
 
@@ -90,7 +113,10 @@ public final class WaitingBackdropView extends AppCompatImageView {
             return;
         }
         Bitmap photo = ((BitmapDrawable) getDrawable()).getBitmap();
-        if (surf == null || !surf.uses(photo)) surf = new CoastalSurf(photo);
+        if (surf == null || !surf.uses(photo)) {
+            prepareSurf(photo);
+            return;
+        }
         int save = canvas.save();
         canvas.clipRect(getPaddingLeft(), getPaddingTop(), getWidth() - getPaddingRight(),
                 getHeight() - getPaddingBottom());
@@ -98,5 +124,23 @@ public final class WaitingBackdropView extends AppCompatImageView {
         canvas.concat(getImageMatrix());
         surf.draw(canvas, progress);
         canvas.restoreToCount(save);
+    }
+
+    private void prepareSurf(Bitmap photo) {
+        if (preparingPhoto == photo) return;
+        preparingPhoto = photo;
+        int generation = ++preparationGeneration;
+        // The first frame needs the photo, not its per-pixel water matte and mesh.
+        surfWorker.execute(() -> {
+            CoastalSurf prepared = new CoastalSurf(photo);
+            main.post(() -> {
+                if (generation != preparationGeneration || !isAttachedToWindow()) return;
+                preparingPhoto = null;
+                if (!(getDrawable() instanceof BitmapDrawable)
+                        || ((BitmapDrawable) getDrawable()).getBitmap() != photo) return;
+                surf = prepared;
+                invalidate();
+            });
+        });
     }
 }

@@ -58,7 +58,7 @@ float3 studio(float3 ray) {
 float3 displayColour(float3 c) {
     c *= float3(.97, 1.0, 1.03) * shotFade;
     float lum = dot(c, float3(.2126, .7152, .0722));
-    c = max(float3(lum) + (c - float3(lum)) * 1.5, 0.0);
+    c = max(float3(lum) + (c - float3(lum)) * 1.25, 0.0);
     float3 over = max(c - .8, 0.0);
     c = min(c, .8) + over / (1.0 + over / .2);
     c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), float3(1.0 / 2.4)) - .055, step(.0031308, c));

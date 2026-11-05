@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/root_container" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000" android:keepScreenOn="true">
+<com.kankan.iptv.ui.StartupContentLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/root_container" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000" android:keepScreenOn="true">
 <com.kankan.iptv.player.IjkVideoView android:id="@+id/ijk_video_view" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center" android:focusable="false"/>
 <com.kankan.iptv.ui.WaitingBackdropView android:id="@+id/preview_backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/waiting_coast" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
 <include layout="@layout/view_waiting_identity" />
@@ -48,4 +48,4 @@
 <TextView android:id="@+id/tv_drawer_help" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="点击播放 · 长按收藏" android:textSize="12sp" android:textColor="@color/text_primary" android:layout_marginTop="8dp" android:gravity="center"/>
 </LinearLayout>
     <include layout="@layout/view_timeshift_overlay" />
-</FrameLayout>
+</com.kankan.iptv.ui.StartupContentLayout>
