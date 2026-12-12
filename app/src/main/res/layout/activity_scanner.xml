@@ -58,6 +58,9 @@
             android:text="导出 M3U / CSV"
             android:textColor="@color/control_text"
             android:textSize="13sp" />
+        <Button android:id="@+id/btn_upload_server_m3u" style="@style/Widget.BjUnicomIptv.HudButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="分享至服务器" android:focusable="true" />
     </LinearLayout>
 
     <!-- 主体左右双栏 Material 3 Surface Container 卡片 -->

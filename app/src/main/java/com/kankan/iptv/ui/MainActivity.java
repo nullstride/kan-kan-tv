@@ -79,6 +79,10 @@ public class MainActivity extends AppCompatActivity {
     private static final long NUMBER_INPUT_COMMIT_MS = 1800L;
     private static final long DOUBLE_BACK_EXIT_MS = 2000L;
     static final long CHANNEL_SWITCH_SETTLE_MS = 180L;
+    public static final long DOUBLE_CLICK_OK_PAUSE_MS = 400L;
+    public static final long CATCHUP_CHECK_INTERVAL_MS = 200L;
+    public static final String PAUSE_TOAST_MESSAGE = "已暂停，最长暂停 1 分钟";
+    public static final String CATCHUP_SPEED_TEXT = "1.5x";
     public static final long LONG_PRESS_OK_TIMESHIFT_MS = 2000L;
     public static final int TIMESHIFT_WINDOW_SEC = 6 * 3600; // 6 小时时移进度条窗口 (21600 秒)
     public static final int TIMESHIFT_STEP_SEC = 30;         // 单次按左右方向键时移步长 (30 秒)
@@ -95,6 +99,12 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout loadingOverlay;
     private TextView tvLoadingHint;
     private TextView tvNumberInputOsd;
+    private ImageView ivPauseIcon;
+    private TextView tvCatchupSpeedBadge;
+    private boolean isPlaybackPaused, isCatchingUpPlayback, pendingFirstOkClick;
+    private long lastOkClickUpTimeMs, lastOkKeyEventTimeMs;
+    private long pausedAtUptimeMs;
+    private static final long MAX_LIVE_PAUSE_MS = 60_000L;
     private RelativeLayout hudOverlay;
     private LinearLayout drawerPanel;
 
@@ -159,6 +169,16 @@ public class MainActivity extends AppCompatActivity {
     private long lastBackPressTimeMs = 0L;
     private final StringBuilder remoteNumberBuffer = new StringBuilder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pauseLimitRunnable = this::resumePlaybackByUser;
+    private final Runnable pendingOkClickRunnable = () -> {
+        pendingFirstOkClick = false;
+        if (isEditingSettings() || isFinishing() || drawerPanel.getVisibility() == View.VISIBLE) return;
+        if (hudOverlay.getVisibility() == View.VISIBLE) {
+            View focused = getFocusedHudButton();
+            if (focused != null) { scheduleHideHud(); focused.performClick(); return; }
+        }
+        openChannelDrawerAndFocus();
+    };
     private Runnable pendingChannelPlayback;
 
     private final Runnable hideHudRunnable = () -> {
@@ -183,6 +203,23 @@ public class MainActivity extends AppCompatActivity {
 
     private final Runnable hideTimeshiftBarRunnable = () -> {
         hideTimeshiftSeekBar(false);
+    };
+
+    private final Runnable catchUpTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isCatchingUpPlayback || isPlaybackPaused || videoView == null) {
+                hideCatchupSpeedBadge();
+                return;
+            }
+            boolean caughtUp = videoView.advanceCatchUpProgress(CATCHUP_CHECK_INTERVAL_MS);
+            if (caughtUp || !videoView.isCatchingUp()) {
+                isCatchingUpPlayback = false;
+                hideCatchupSpeedBadge();
+            } else {
+                mainHandler.postDelayed(this, CATCHUP_CHECK_INTERVAL_MS);
+            }
+        }
     };
 
     private final Runnable commitNumberInputRunnable = () -> {
@@ -397,6 +434,8 @@ public class MainActivity extends AppCompatActivity {
         loadingOverlay = findViewById(R.id.loading_overlay);
         tvLoadingHint = findViewById(R.id.tv_loading_hint);
         tvNumberInputOsd = findViewById(R.id.tv_number_input_osd);
+        ivPauseIcon = findViewById(R.id.iv_pause_icon);
+        tvCatchupSpeedBadge = findViewById(R.id.tv_catchup_speed_badge);
         hudOverlay = findViewById(R.id.player_hud_overlay);
         drawerPanel = findViewById(R.id.channel_drawer_panel);
 
@@ -897,6 +936,35 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupPlayerListeners() {
+        videoView.setCatchUpStateListener(new com.kankan.iptv.player.LivePauseFrameBuffer.CatchUpStateListener() {
+            @Override
+            public void onCatchUpStarted(float speed) {
+                Runnable showTask = () -> {
+                    isCatchingUpPlayback = true;
+                    showCatchupSpeedBadge();
+                };
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    showTask.run();
+                } else {
+                    mainHandler.post(showTask);
+                }
+            }
+
+            @Override
+            public void onCatchUpCompleted() {
+                Runnable hideTask = () -> {
+                    isCatchingUpPlayback = false;
+                    mainHandler.removeCallbacks(catchUpTickRunnable);
+                    hideCatchupSpeedBadge();
+                };
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    hideTask.run();
+                } else {
+                    mainHandler.post(hideTask);
+                }
+            }
+        });
+
         videoView.setOnPreparedListener(mp -> {
             if (pendingChannelPlayback != null) return;
             playbackFailed = false;
@@ -1083,6 +1151,7 @@ public class MainActivity extends AppCompatActivity {
         }
         if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
         pendingChannelPlayback = null;
+        resetLivePause();
         currentChannel = channel;
         if (sourceNetworkController != null) sourceNetworkController.playbackRequested();
         alternativeAttempt = 0;
@@ -1937,10 +2006,10 @@ public class MainActivity extends AppCompatActivity {
         }
         LinearLayout items = findViewById(R.id.phone_more_items);
         items.removeAllViews();
-        String[] titles = {"设置", "节目源", "导入 M3U", "数字选台", "画面比例", "重新连接", "播放信息", "频道扫描", "时移回看", "返回直播"};
+        String[] titles = {"设置", "节目源", "导入 M3U", "数字选台", "画面比例", "重新连接", "播放信息", "频道扫描", "时移回看", "返回直播", isPlaybackPaused ? "恢复播放" : "暂停播放"};
         String[] hints = {"网络与播放", IptvSettings.getIspDisplayName(settings.getIspProvider()),
                 "文件与内容检测", "输入台号", MeasureHelper.getAspectRatioText(this, settings.getAspectRatio()),
-                "刷新当前频道", "连接与解码", "扫描与巡检", "拖动进度回看", "回到当前直播"};
+                "刷新当前频道", "连接与解码", "扫描与巡检", "拖动进度回看", "回到当前直播", "最多暂停 1 分钟"};
         for (int i = 0; i < titles.length; i++) {
             final int action = i;
             LinearLayout row = new LinearLayout(this);
@@ -1981,6 +2050,7 @@ public class MainActivity extends AppCompatActivity {
                     case 6: showDiagnostics(); break;
                     case 7: openScannerActivity(); break;
                     case 8: showTimeshiftSeekBar(); break;
+                    case 10: togglePlaybackPauseResume(); break;
                     case 9:
                         applyTimeshiftPlaybackAt(System.currentTimeMillis());
                         hideTimeshiftSeekBar(true);
@@ -2023,6 +2093,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showSettingsDialog(int initialTab) {
+        clearPendingOkClickState();
         if (activeSettingsDialog != null && activeSettingsDialog.isShowing()) {
             activeSettingsDialog.findViewById(initialTab).performClick();
             return;
@@ -2041,6 +2112,8 @@ public class MainActivity extends AppCompatActivity {
         CompoundButton cbOpenSlEs = view.findViewById(R.id.cb_settings_opensles);
         CompoundButton cbTextureView = view.findViewById(R.id.cb_settings_textureview);
         CompoundButton cbAllChannels = view.findViewById(R.id.cb_settings_all_channels);
+        CompoundButton cbAutoStart = view.findViewById(R.id.cb_settings_auto_start);
+        cbAutoStart.setChecked(settings.isAutoStartOnBoot());
 
         int mode = settings.getStreamMode();
         if (mode == IptvSettings.STREAM_MODE_UDPXY) {
@@ -2214,7 +2287,8 @@ public class MainActivity extends AppCompatActivity {
         TextView draftStatus = view.findViewById(R.id.tv_phone_settings_status);
         view.findViewById(R.id.btn_settings_licenses).setOnClickListener(v -> OpenSourceLicenses.show(this));
         Button saveButton = view.findViewById(R.id.btn_settings_save);
-        BooleanSettingValue hasChanges = () -> sourceDraft.hasChanges() || playbackChanges.getAsBoolean();
+        BooleanSettingValue hasChanges = () -> sourceDraft.hasChanges() || playbackChanges.getAsBoolean()
+                || cbAutoStart.isChecked() != settings.isAutoStartOnBoot();
         Runnable updateDraftStatus = () -> {
             boolean dirty = hasChanges.getAsBoolean();
             draftStatus.setText(dirty ? "• 有修改 · 待应用" : "全部已保存");
@@ -2241,6 +2315,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { updateDraftStatus.run(); }
             @Override public void afterTextChanged(Editable s) { }
         });
+        cbAutoStart.setOnCheckedChangeListener((button, checked) -> updateDraftStatus.run());
         updateDraftStatus.run();
         Runnable closeSettings = () -> {
             if (!hasChanges.getAsBoolean()) {
@@ -2262,7 +2337,7 @@ public class MainActivity extends AppCompatActivity {
             if (!hasChanges.getAsBoolean()) return;
             saveButton.setEnabled(false);
             saveButton.setText("正在应用");
-            boolean reloadPlayback = currentChannel == null || hasChanges.getAsBoolean();
+            boolean reloadPlayback = currentChannel == null || sourceDraft.hasChanges() || playbackChanges.getAsBoolean();
             String previousRegion = settings.getSourceRegion();
             int previousProvider = settings.getIspProvider();
             if (!sourceDraft.commit()) {
@@ -2270,6 +2345,7 @@ public class MainActivity extends AppCompatActivity {
                 updateDraftStatus.run();
                 return;
             }
+            settings.setAutoStartOnBoot(cbAutoStart.isChecked());
             settings.setStreamMode(draftMode.getAsInt());
             if (settings.hasConfiguredUdpxy() || !etUdpxy.getText().toString().trim().equals(settings.getUdpxyAddress())
                     || draftMode.getAsInt() == IptvSettings.STREAM_MODE_UDPXY)
@@ -2300,6 +2376,18 @@ public class MainActivity extends AppCompatActivity {
                 else playInitialChannel();
             }
             settingsDialog.dismiss();
+            if (settings.isAutoStartOnBoot() && android.os.Build.VERSION.SDK_INT >= 29
+                    && !android.provider.Settings.canDrawOverlays(this)) {
+                AlertDialog permission = new MaterialAlertDialogBuilder(this)
+                        .setTitle("允许开机启动")
+                        .setMessage("此系统需要允许“显示在其他应用上层”，才能在开机后打开播放页。可稍后在系统设置中授权。")
+                        .setPositiveButton("前往授权", (d, which) -> {
+                            try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    android.net.Uri.parse("package:" + getPackageName()))); }
+                            catch (android.content.ActivityNotFoundException ignored) { }
+                        }).setNegativeButton("稍后", null).create();
+                NetworkDialogUi.show(this, permission);
+            }
         });
         settingsDialog.setCanceledOnTouchOutside(false);
         settingsDialog.setOnKeyListener((dialog, keyCode, event) -> {
@@ -2320,6 +2408,11 @@ public class MainActivity extends AppCompatActivity {
                         .setNegativeButton("留在设置", (d, w) -> view.findViewById(R.id.btn_settings_scan).requestFocus()).show();
             } else open.run();
         });
+        view.findViewById(R.id.btn_settings_share).setOnClickListener(v ->
+                new ChannelListUploadDialogHelper(this, null).showUploadSettingsDialog(
+                        M3uParser.toM3uContent(repository.getAllChannels(), false, null),
+                        "kankan-channels.m3u", repository.getAllChannels()));
+        view.findViewById(R.id.btn_settings_shared_sources).setOnClickListener(v -> sourceDraft.browseSharedSources());
         view.findViewById(R.id.btn_settings_export).setOnClickListener(v ->
                 PlaylistExporter.show(this, repository.getAllChannels(), settings.getUdpxyAddress()));
         view.findViewById(initialTab).performClick();
@@ -2333,6 +2426,7 @@ public class MainActivity extends AppCompatActivity {
         activeSettingsDialog = settingsDialog;
         settingsDialog.setOnDismissListener(d -> {
             if (activeSettingsDialog == settingsDialog) activeSettingsDialog = null;
+            sourceDraft.close();
             if (sourceSettingsController == sourceDraft) sourceSettingsController = null;
         });
         settingsDialog.show();
@@ -2379,6 +2473,8 @@ public class MainActivity extends AppCompatActivity {
         }
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int keyCode = event.getKeyCode();
+            if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER
+                    && keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) clearPendingOkClickState();
 
             if (hudOverlay.getVisibility() == View.VISIBLE || drawerPanel.getVisibility() == View.VISIBLE) {
                 scheduleHideHud();
@@ -2436,7 +2532,11 @@ public class MainActivity extends AppCompatActivity {
                 cycleAspectRatio();
                 return true;
             }
-            if (keyCode == KeyEvent.KEYCODE_INFO || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+            if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                if (event.getRepeatCount() == 0) togglePlaybackPauseResume();
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_INFO) {
                 if (hudOverlay.getVisibility() == View.VISIBLE && drawerPanel.getVisibility() != View.VISIBLE) {
                     hudOverlay.setVisibility(View.GONE);
                 } else {
@@ -2535,6 +2635,7 @@ public class MainActivity extends AppCompatActivity {
                         || keyCode == KeyEvent.KEYCODE_ENTER
                         || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                     if (event.getRepeatCount() == 0) {
+                        mainHandler.removeCallbacks(pendingOkClickRunnable);
                         okKeyDownActive = true;
                         longPressCenterHandled = false;
                         longPressTimeshiftTriggered = false;
@@ -2579,6 +2680,7 @@ public class MainActivity extends AppCompatActivity {
             }
         } else if (event.getAction() == KeyEvent.ACTION_UP) {
             int keyCode = event.getKeyCode();
+            boolean handledFullScreenOk = okKeyDownActive;
             if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
                     || keyCode == KeyEvent.KEYCODE_ENTER
                     || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
@@ -2586,11 +2688,12 @@ public class MainActivity extends AppCompatActivity {
                 mainHandler.removeCallbacks(triggerTimeshiftSeekBarRunnable);
                 if (longPressTimeshiftTriggered) {
                     longPressTimeshiftTriggered = false;
+                    clearPendingOkClickState();
                     return true;
                 }
             }
             // 全屏播放时，短按松开 OK 键：若信息页面(HUD)已显示则执行当前聚焦按钮功能，否则调出信息页面(HUD)
-            if (drawerPanel.getVisibility() != View.VISIBLE
+            if (handledFullScreenOk && drawerPanel.getVisibility() != View.VISIBLE
                     && !isTimeshiftSeekBarVisible()
                     && remoteNumberBuffer.length() == 0
                     && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
@@ -2599,21 +2702,158 @@ public class MainActivity extends AppCompatActivity {
                 boolean wasLongPress = longPressCenterHandled;
                 longPressCenterHandled = false;
                 if (!wasLongPress && !event.isCanceled() && (event.getEventTime() - event.getDownTime() < LONG_PRESS_OK_TIMESHIFT_MS)) {
-                    if (hudOverlay.getVisibility() == View.VISIBLE) {
-                        View focusedBtn = getFocusedHudButton();
-                        if (focusedBtn != null) {
-                            scheduleHideHud();
-                            focusedBtn.performClick();
-                            return true;
-                        }
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (pendingFirstOkClick && now - lastOkClickUpTimeMs <= DOUBLE_CLICK_OK_PAUSE_MS
+                            && event.getEventTime() - lastOkKeyEventTimeMs <= DOUBLE_CLICK_OK_PAUSE_MS) {
+                        clearPendingOkClickState();
+                        togglePlaybackPauseResume();
+                    } else {
+                        pendingFirstOkClick = true;
+                        lastOkClickUpTimeMs = now;
+                        lastOkKeyEventTimeMs = event.getEventTime();
+                        mainHandler.removeCallbacks(pendingOkClickRunnable);
+                        mainHandler.postDelayed(pendingOkClickRunnable, DOUBLE_CLICK_OK_PAUSE_MS);
                     }
-                    openChannelDrawerAndFocus();
                     return true;
                 }
                 return true;
             }
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private void clearPendingOkClickState() {
+        pendingFirstOkClick = false;
+        lastOkClickUpTimeMs = 0L;
+        lastOkKeyEventTimeMs = 0L;
+        mainHandler.removeCallbacks(pendingOkClickRunnable);
+    }
+
+    public boolean isPlaybackPaused() {
+        return isPlaybackPaused;
+    }
+
+    public boolean isCatchingUpPlayback() {
+        return isCatchingUpPlayback;
+    }
+
+    public boolean isPauseIconVisible() {
+        return ivPauseIcon != null && ivPauseIcon.getVisibility() == View.VISIBLE;
+    }
+
+    public ImageView getPauseIconView() {
+        return ivPauseIcon;
+    }
+
+    public boolean isCatchupSpeedBadgeVisible() {
+        return tvCatchupSpeedBadge != null && tvCatchupSpeedBadge.getVisibility() == View.VISIBLE;
+    }
+
+    public String getCatchupSpeedBadgeText() {
+        return tvCatchupSpeedBadge != null && tvCatchupSpeedBadge.getText() != null
+                ? tvCatchupSpeedBadge.getText().toString()
+                : "";
+    }
+
+    public TextView getCatchupSpeedBadgeView() {
+        return tvCatchupSpeedBadge;
+    }
+
+    private void showCatchupSpeedBadge() {
+        if (tvCatchupSpeedBadge != null) {
+            tvCatchupSpeedBadge.setText(CATCHUP_SPEED_TEXT);
+            tvCatchupSpeedBadge.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideCatchupSpeedBadge() {
+        if (tvCatchupSpeedBadge != null) {
+            tvCatchupSpeedBadge.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * 当恢复后追帧结束（追上正常的直播流时间戳）时，取消右下角 1.5x 图标展示并恢复正常 1.0x 播放
+     */
+    public void onCatchUpFinished() {
+        isCatchingUpPlayback = false;
+        mainHandler.removeCallbacks(catchUpTickRunnable);
+        if (videoView != null && videoView.isCatchingUp()) {
+            videoView.completeCatchUp();
+        }
+        hideCatchupSpeedBadge();
+    }
+
+    /**
+     * 观看过程中双击 OK 键切换暂停与恢复播放：
+     * - 开始暂停：立即暂停解码器解码，帧缓存区扩大到 3600 个槽位并将后续收到的数据缓存在内存中，
+     *   弹出 Toast 提示「已暂停，最长暂停 1 分钟」，UI 上展示暂停图标；
+     * - 恢复播放：暂停图标消失，按 1.5 倍速快放音视频并展示右下角 1.5x 标识，直到追上正常的直播流时间戳后恢复原速。
+     */
+    public void togglePlaybackPauseResume() {
+        if (isPlaybackPaused) {
+            resumePlaybackByUser();
+        } else {
+            pausePlaybackByUser();
+        }
+    }
+
+    public void pausePlaybackByUser() {
+        if (isPlaybackPaused || currentChannel == null || playbackFailed || channelSwitchPending) return;
+        isPlaybackPaused = true;
+        pausedAtUptimeMs = android.os.SystemClock.uptimeMillis();
+        mainHandler.removeCallbacks(pauseLimitRunnable);
+        mainHandler.postDelayed(pauseLimitRunnable, MAX_LIVE_PAUSE_MS);
+        isCatchingUpPlayback = false;
+        mainHandler.removeCallbacks(catchUpTickRunnable);
+        hideCatchupSpeedBadge();
+        if (hudOverlay != null && hudOverlay.getVisibility() == View.VISIBLE) {
+            hudOverlay.setVisibility(View.GONE);
+            updateHudButtonsVisualState();
+        }
+        mainHandler.removeCallbacks(hideHudRunnable);
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisibility(View.GONE);
+        }
+        if (videoView != null) {
+            videoView.pausePlaybackForLiveCache();
+        }
+        if (ivPauseIcon != null) {
+            ivPauseIcon.setVisibility(View.VISIBLE);
+        }
+        Toast.makeText(this, PAUSE_TOAST_MESSAGE, Toast.LENGTH_SHORT).show();
+    }
+
+    public void resumePlaybackByUser() {
+        if (!isPlaybackPaused) return;
+        mainHandler.removeCallbacks(pauseLimitRunnable);
+        isPlaybackPaused = false;
+        isCatchingUpPlayback = true;
+        if (hudOverlay != null && hudOverlay.getVisibility() == View.VISIBLE) {
+            hudOverlay.setVisibility(View.GONE);
+            updateHudButtonsVisualState();
+        }
+        mainHandler.removeCallbacks(hideHudRunnable);
+        if (ivPauseIcon != null) {
+            ivPauseIcon.setVisibility(View.GONE);
+        }
+        showCatchupSpeedBadge();
+        if (videoView != null) {
+            videoView.resumePlaybackFromLiveCache();
+        }
+        mainHandler.removeCallbacks(catchUpTickRunnable);
+        mainHandler.postDelayed(catchUpTickRunnable, CATCHUP_CHECK_INTERVAL_MS);
+    }
+
+    private void resetLivePause() {
+        isPlaybackPaused = false;
+        pausedAtUptimeMs = 0L;
+        isCatchingUpPlayback = false;
+        mainHandler.removeCallbacks(pauseLimitRunnable);
+        mainHandler.removeCallbacks(catchUpTickRunnable);
+        clearPendingOkClickState();
+        if (ivPauseIcon != null) ivPauseIcon.setVisibility(View.GONE);
+        hideCatchupSpeedBadge();
     }
 
     private int extractDigitFromKeyCode(int keyCode) {
@@ -2938,9 +3178,15 @@ public class MainActivity extends AppCompatActivity {
         refreshChannelList();
         mainHandler.post(telemetryTickRunnable);
         if (videoGlass != null) videoGlass.start();
+        if (isPlaybackPaused) {
+            long remaining = MAX_LIVE_PAUSE_MS - (android.os.SystemClock.uptimeMillis() - pausedAtUptimeMs);
+            mainHandler.postDelayed(pauseLimitRunnable, Math.max(0L, remaining));
+        } else if (isCatchingUpPlayback) {
+            mainHandler.postDelayed(catchUpTickRunnable, CATCHUP_CHECK_INTERVAL_MS);
+        }
         if (pendingChannelPlayback != null) {
             mainHandler.postDelayed(pendingChannelPlayback, CHANNEL_SWITCH_SETTLE_MS);
-        } else if (currentChannel != null && !videoView.isPlaying()) {
+        } else if (currentChannel != null && !isPlaybackPaused && !videoView.isPlaying()) {
             if (playbackFailed) {
                 // An explicit return after failure retries the configured route.
                 TransportRouteCache.clear();
@@ -2953,6 +3199,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        clearPendingOkClickState();
+        mainHandler.removeCallbacks(pauseLimitRunnable);
+        mainHandler.removeCallbacks(catchUpTickRunnable);
         if (startupIntro != null) startupIntro.onPause();
         if (pendingChannelPlayback != null) mainHandler.removeCallbacks(pendingChannelPlayback);
         if (sourceNetworkController != null) sourceNetworkController.stop();

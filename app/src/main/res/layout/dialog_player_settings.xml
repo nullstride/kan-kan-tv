@@ -179,6 +179,10 @@
                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_textureview"
                         style="@style/Widget.BjUnicomIptv.SettingsCheck"
                         android:text="使用 TextureView 渲染" android:visibility="gone" />
+                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_auto_start"
+                        style="@style/Widget.BjUnicomIptv.SettingsCheck" android:text="开机自动启动" />
+                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
+                        android:text="默认关闭；需系统允许应用在开机后启动。" />
                 </LinearLayout>
             </ScrollView>
 
@@ -214,6 +218,10 @@
                         android:layout_marginTop="12dp"
                         android:text="节目数量不代表可播放数量。修改后请重新检测。"
                         android:textColor="@color/settings_secondary_label" android:textSize="14sp" />
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_share"
+                        style="@style/Widget.BjUnicomIptv.SettingsAction" android:text="分享当前频道列表" />
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_shared_sources"
+                        style="@style/Widget.BjUnicomIptv.SettingsAction" android:text="浏览共享频道列表" />
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_licenses"
                         style="@style/Widget.BjUnicomIptv.SettingsAction"
                         android:layout_marginTop="12dp" android:text="开源许可" />

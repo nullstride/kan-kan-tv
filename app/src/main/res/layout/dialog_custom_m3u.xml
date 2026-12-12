@@ -25,6 +25,9 @@
                 android:layout_width="0dp" android:layout_weight="1" android:text="检查列表" />
             <Button android:id="@+id/btn_probe_m3u_streams" style="@style/Widget.BjUnicomIptv.SettingsAction"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="检查频道连接" />
+        <Button android:id="@+id/btn_upload_custom_m3u_server" style="@style/Widget.BjUnicomIptv.SettingsAction"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="分享至服务器" android:focusable="true" />
         </LinearLayout>
         <ProgressBar android:id="@+id/pb_custom_m3u_probe" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:visibility="gone" />
