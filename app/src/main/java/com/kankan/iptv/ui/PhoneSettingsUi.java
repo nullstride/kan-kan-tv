@@ -65,23 +65,24 @@ final class PhoneSettingsUi {
 
     static void back(Button button, String description) {
         Context context = button.getContext();
-        button.setText("");
+        button.setVisibility(View.VISIBLE);
+        if (button.getText() == null || button.getText().length() == 0) {
+            button.setText("返回");
+        }
         button.setContentDescription(description);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setMinHeight(0);
         button.setMinimumHeight(0);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(AdaptiveViews.dp(context, 10), 0, AdaptiveViews.dp(context, 10), 0);
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setPadding(AdaptiveViews.dp(context, 8), 0, AdaptiveViews.dp(context, 12), 0);
         button.setBackgroundTintList(null);
-        TypedValue feedback = new TypedValue();
-        context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, feedback, true);
-        button.setBackgroundResource(feedback.resourceId);
+        button.setBackgroundResource(R.drawable.bg_settings_secondary_button);
         button.setStateListAnimator(null);
         button.setElevation(0);
         Drawable arrow = AppCompatResources.getDrawable(context, R.drawable.ic_flat_chevron_left);
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(arrow, null, null, null);
-        button.setCompoundDrawablePadding(0);
+        button.setCompoundDrawablePadding(AdaptiveViews.dp(context, 4));
     }
 
     static void sourcePicker(MainActivity activity, AlertDialog dialog) {

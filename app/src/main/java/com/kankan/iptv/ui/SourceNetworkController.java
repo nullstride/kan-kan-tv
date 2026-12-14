@@ -53,6 +53,20 @@ class SourceNetworkController {
     private boolean automaticCheck;
     private boolean pendingOpeningFailure;
     private String lastAutomaticKey = "";
+    private View inlineHeroCard;
+    private android.widget.Button inlineProbeBtn;
+    private View inlineResultSection;
+    private TextView inlineHeadline;
+    private TextView inlineSummary;
+    private View inlineCancelBtn;
+    private TextView inlineDetailsBtn;
+    private TextView inlineTrace;
+    private CheckConfig lastInlineConfig;
+    private String lastInlineTarget = "";
+    private boolean lastInlineOk;
+    private String lastInlineHeadline = "";
+    private String lastInlineSummary = "";
+    private boolean inlineBusy;
     private final Runnable networkChanged = this::checkNetworkChange;
     private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network network) { scheduleNetworkCheck(); }
@@ -86,22 +100,216 @@ class SourceNetworkController {
 
     void bindSettings(View settingsView) {
         TextView source = settingsView.findViewById(R.id.tv_network_source_value);
-        source.setText(settings.hasChosenSource() ? settings.getIspDisplayName() : "尚未选择节目源");
+        if (source != null) {
+            source.setText(settings.hasChosenSource() ? settings.getIspDisplayName() : "尚未选择节目源");
+        }
+        TextView heroSource = settingsView.findViewById(R.id.tv_network_hero_source);
+        if (heroSource != null) {
+            heroSource.setText(settings.hasChosenSource() ? settings.getIspDisplayName() : "尚未选择节目源");
+        }
         TextView status = settingsView.findViewById(R.id.tv_network_check_source);
-        status.setText(settings.hasChosenSource()
-                ? "当前：" + settings.getIspDisplayName() + " · 按当前设置抽查"
-                : "尚未选择节目源 · 可先检测可用源");
-        View check = settingsView.findViewById(R.id.btn_check_network_sources);
-        check.setOnClickListener(v -> checkNow());
-        check.setNextFocusLeftId(R.id.settings_tab_network);
+        if (status != null) {
+            String modeSummary = SettingsDraft.accessModeTitle(settings.getStreamMode())
+                    + (settings.getStreamMode() == IptvSettings.STREAM_MODE_UDPXY
+                    ? " · " + (settings.hasConfiguredUdpxy() ? settings.getUdpxyAddress() : "未填地址") : "");
+            status.setText(modeSummary + " · 抽查不会修改已保存配置");
+        }
+        inlineHeroCard = settingsView.findViewById(R.id.network_probe_hero);
+        inlineProbeBtn = settingsView.findViewById(R.id.btn_check_network_sources);
+        inlineResultSection = settingsView.findViewById(R.id.network_probe_result_section);
+        inlineHeadline = settingsView.findViewById(R.id.tv_probe_headline);
+        inlineSummary = settingsView.findViewById(R.id.tv_probe_summary);
+        inlineCancelBtn = settingsView.findViewById(R.id.btn_probe_cancel);
+        inlineDetailsBtn = settingsView.findViewById(R.id.btn_probe_details);
+        inlineTrace = settingsView.findViewById(R.id.tv_probe_trace);
+        lastInlineConfig = null;
+        inlineBusy = false;
+
+        if (inlineProbeBtn != null) {
+            inlineProbeBtn.setOnClickListener(v -> checkInlineFromSettings());
+            inlineProbeBtn.setNextFocusLeftId(R.id.settings_tab_network);
+        }
+        if (inlineCancelBtn != null) {
+            inlineCancelBtn.setOnClickListener(v -> {
+                cancelCheck();
+                inlineBusy = false;
+                if (inlineProbeBtn != null) {
+                    inlineProbeBtn.setEnabled(true);
+                    inlineProbeBtn.setText("测试连通");
+                }
+                if (inlineResultSection != null) inlineResultSection.setVisibility(View.GONE);
+                if (inlineHeroCard != null) inlineHeroCard.setBackgroundResource(R.drawable.bg_settings_hero_card);
+                if (inlineProbeBtn != null && DeviceUi.isTelevision(activity)) inlineProbeBtn.requestFocus();
+            });
+            inlineCancelBtn.setNextFocusLeftId(R.id.settings_tab_network);
+        }
+        if (inlineDetailsBtn != null && inlineTrace != null) {
+            inlineDetailsBtn.setOnClickListener(v -> {
+                boolean open = inlineTrace.getVisibility() == View.VISIBLE;
+                inlineTrace.setVisibility(open ? View.GONE : View.VISIBLE);
+                inlineDetailsBtn.setText(open ? "详情 ⌄" : "收起 ⌃");
+            });
+        }
         android.widget.Button toggle = settingsView.findViewById(R.id.btn_network_advanced);
         View advanced = settingsView.findViewById(R.id.network_advanced_section);
-        toggle.setNextFocusLeftId(R.id.settings_tab_network);
-        advanced.setVisibility(View.GONE);
-        toggle.setOnClickListener(v -> {
-            boolean open = advanced.getVisibility() == View.VISIBLE;
-            advanced.setVisibility(open ? View.GONE : View.VISIBLE);
-            toggle.setText(open ? "IPTV 连接设置（高级）" : "收起连接设置");
+        if (toggle != null && advanced != null) {
+            toggle.setNextFocusLeftId(R.id.settings_tab_network);
+            advanced.setVisibility(View.GONE);
+            toggle.setOnClickListener(v -> {
+                boolean open = advanced.getVisibility() == View.VISIBLE;
+                advanced.setVisibility(open ? View.GONE : View.VISIBLE);
+                toggle.setText(open ? "IPTV 连接设置（高级）" : "收起连接设置");
+            });
+        }
+    }
+
+    void unbindSettings() {
+        if (inlineBusy) {
+            cancelCheck();
+            inlineBusy = false;
+        }
+        inlineHeroCard = null;
+        inlineProbeBtn = null;
+        inlineResultSection = null;
+        inlineHeadline = null;
+        inlineSummary = null;
+        inlineCancelBtn = null;
+        inlineDetailsBtn = null;
+        inlineTrace = null;
+        lastInlineConfig = null;
+    }
+
+    void notifyDraftChanged(CheckConfig current) {
+        if (inlineHeroCard == null || inlineResultSection == null || lastInlineConfig == null || inlineBusy) return;
+        boolean stale = !lastInlineConfig.sameSelection(current);
+        if (stale) {
+            inlineHeroCard.setBackgroundResource(R.drawable.bg_settings_hero_stale);
+            if (inlineHeadline != null) {
+                inlineHeadline.setTextColor(ContextCompat.getColor(activity, R.color.settings_warning));
+                inlineHeadline.setText("配置已更新，上次测试结果已过期");
+            }
+            if (inlineSummary != null) {
+                inlineSummary.setText("上次测的是「" + lastInlineTarget + "」，建议点击“重新测试”确认当前配置。");
+            }
+            if (inlineProbeBtn != null) inlineProbeBtn.setText("重新测试");
+        } else {
+            inlineHeroCard.setBackgroundResource(lastInlineOk ? R.drawable.bg_settings_hero_ok : R.drawable.bg_settings_hero_err);
+            if (inlineHeadline != null) {
+                inlineHeadline.setTextColor(ContextCompat.getColor(activity,
+                        lastInlineOk ? R.color.settings_positive_fg : R.color.settings_error_fg));
+                inlineHeadline.setText(lastInlineHeadline);
+            }
+            if (inlineSummary != null) inlineSummary.setText(lastInlineSummary);
+            if (inlineProbeBtn != null) inlineProbeBtn.setText(lastInlineOk ? "再次测试" : "重试测试");
+        }
+    }
+
+    private void checkInlineFromSettings() {
+        if (inlineHeroCard == null || inlineResultSection == null) {
+            checkNow();
+            return;
+        }
+        CheckConfig config = activity.networkCheckConfig();
+        if (config.provider < 0) {
+            showWelcome();
+            return;
+        }
+        if (config.mode == IptvSettings.STREAM_MODE_UDPXY) {
+            String err = SettingsDraft.validateUdpxy(config.proxy);
+            if (!err.isEmpty()) {
+                lastInlineConfig = config;
+                lastInlineOk = false;
+                lastInlineTarget = IptvSettings.getIspDisplayName(config.region, config.provider) + " · 路由器转发";
+                lastInlineHeadline = "无法开始测试：转发地址格式不正确";
+                lastInlineSummary = err;
+                inlineHeroCard.setBackgroundResource(R.drawable.bg_settings_hero_err);
+                inlineResultSection.setVisibility(View.VISIBLE);
+                if (inlineCancelBtn != null) inlineCancelBtn.setVisibility(View.GONE);
+                if (inlineDetailsBtn != null) inlineDetailsBtn.setVisibility(View.GONE);
+                if (inlineTrace != null) inlineTrace.setVisibility(View.GONE);
+                if (inlineHeadline != null) {
+                    inlineHeadline.setTextColor(ContextCompat.getColor(activity, R.color.settings_error_fg));
+                    inlineHeadline.setText(lastInlineHeadline);
+                }
+                if (inlineSummary != null) inlineSummary.setText(err);
+                if (inlineProbeBtn != null) inlineProbeBtn.setText("重试测试");
+                return;
+            }
+        }
+        if (closed || activity.isFinishing()) return;
+        cancelCheck();
+        final int run = generation;
+        inlineBusy = true;
+        final NetworkSnapshot network = NetworkSnapshot.read(activity);
+        final List<IptvChannel> selected = sample(config.channels);
+        final String targetName = IptvSettings.getIspDisplayName(config.region, config.provider)
+                + " · " + SettingsDraft.accessModeTitle(config.mode);
+
+        inlineHeroCard.setBackgroundResource(R.drawable.bg_settings_hero_card);
+        inlineResultSection.setVisibility(View.VISIBLE);
+        if (inlineProbeBtn != null) {
+            inlineProbeBtn.setEnabled(false);
+            inlineProbeBtn.setText("抽查中…");
+        }
+        if (inlineHeadline != null) {
+            inlineHeadline.setTextColor(0xFFCBE2FF);
+            inlineHeadline.setText("正在抽查当前网络通道…");
+        }
+        if (inlineSummary != null) {
+            inlineSummary.setText("按当前配置快照抽查（最多 4 台，最长约 40 秒），不会修改已保存配置。");
+        }
+        if (inlineCancelBtn != null) {
+            inlineCancelBtn.setVisibility(View.VISIBLE);
+            if (DeviceUi.isTelevision(activity)) inlineCancelBtn.requestFocus();
+        }
+        if (inlineDetailsBtn != null) inlineDetailsBtn.setVisibility(View.GONE);
+        if (inlineTrace != null) inlineTrace.setVisibility(View.GONE);
+
+        workers = Executors.newSingleThreadExecutor();
+        coordinator = Executors.newSingleThreadExecutor();
+        Future<SampleResult> future = workers.submit(() -> checkSample(selected, config));
+        coordinator.execute(() -> {
+            SampleResult checked;
+            try {
+                checked = future.get(CHECK_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            } catch (Exception error) {
+                checked = new SampleResult(0, 0, "检查未完成，请重试", "检查超时或已中断");
+            }
+            final SampleResult result = checked;
+            main.post(() -> {
+                if (closed || run != generation || activity.isFinishing() || inlineHeroCard == null) return;
+                cancelCheck();
+                inlineBusy = false;
+                if (inlineProbeBtn != null) inlineProbeBtn.setEnabled(true);
+                if (inlineCancelBtn != null) inlineCancelBtn.setVisibility(View.GONE);
+
+                boolean ok = result.received > 0;
+                lastInlineConfig = config;
+                lastInlineTarget = targetName;
+                lastInlineOk = ok;
+                lastInlineHeadline = ok
+                        ? (result.usedFallback ? "补测方式已连通 · 建议调整接入方式" : "已连通 · 抽查到有效视频流")
+                        : "未收到直播视频流";
+                lastInlineSummary = ok
+                        ? (result.usedFallback
+                        ? "当前接入方式未收到数据，补测方式可用，请展开详情查看建议。"
+                        : "抽查 " + result.total + " 个频道，" + result.received + " 个收到有效媒体流。如需启用请点击“保存并应用”。")
+                        : NetworkGuidance.noMedia(selected, result.reason, !network.fingerprint.isEmpty());
+                String traceText = "网络：" + network.description + "\n配置：" + targetName
+                        + (config.mode == IptvSettings.STREAM_MODE_UDPXY ? " (" + config.proxy + ")" : "")
+                        + "\n结果：" + result.detail + "\n说明：仅抽查连通性，不代表全部频道可播。";
+
+                if (inlineTrace != null) {
+                    inlineTrace.setText(traceText);
+                    inlineTrace.setVisibility(View.GONE);
+                }
+                if (inlineDetailsBtn != null) {
+                    inlineDetailsBtn.setVisibility(View.VISIBLE);
+                    inlineDetailsBtn.setText("详情 ⌄");
+                }
+                notifyDraftChanged(activity.networkCheckConfig());
+                if (inlineProbeBtn != null && DeviceUi.isTelevision(activity)) inlineProbeBtn.requestFocus();
+            });
         });
     }
 

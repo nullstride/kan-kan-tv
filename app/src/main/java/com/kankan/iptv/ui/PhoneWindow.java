@@ -43,7 +43,14 @@ final class PhoneWindow {
     private static Insets safeArea(WindowInsetsCompat insets) {
         // Hidden system bars still report gesture reservations on some phones. Using those
         // would recreate the empty status/navigation strips inside the controls themselves.
-        return insets.getInsets(WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+        Insets safe = insets.getInsets(WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+        DisplayCutoutCompat cutout = insets.getDisplayCutout();
+        if (cutout != null) {
+            safe = Insets.max(safe, Insets.of(
+                    cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
+                    cutout.getSafeInsetRight(), cutout.getSafeInsetBottom()));
+        }
+        return safe;
     }
 
     static void player(View root) {
@@ -125,13 +132,118 @@ final class PhoneWindow {
     }
 
     static void page(View content) {
-        int left = content.getPaddingLeft(), top = content.getPaddingTop();
-        int right = content.getPaddingRight(), bottom = content.getPaddingBottom();
+        View header = content.findViewById(R.id.settings_header);
+        View sidebar = content.findViewById(R.id.settings_sidebar_container);
+        View contentArea = content.findViewById(R.id.settings_content);
+        if (header != null && sidebar != null && contentArea != null) {
+            applyEdgeToEdgeSettingsPage(content, header, sidebar, contentArea);
+            return;
+        }
+        int left = horizontalPaddingStart(content), top = content.getPaddingTop();
+        int right = horizontalPaddingEnd(content), bottom = content.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
             Insets safe = safeArea(insets);
             view.setPadding(left + safe.left, top + safe.top, right + safe.right, bottom + safe.bottom);
             return insets;
         });
         ViewCompat.requestApplyInsets(content);
+    }
+
+    /**
+     * Edge-to-edge phone settings layout: full-bleed header, sidebar, and canvas surfaces extend
+     * continuously beneath the punch-hole camera cutout while interactive controls shift inward
+     * cleanly in both normal landscape (left cutout) and reverse landscape (right cutout).
+     */
+    private static void applyEdgeToEdgeSettingsPage(
+            View root, View header, View sidebar, View contentArea) {
+        final int rootLeft = horizontalPaddingStart(root);
+        final int rootTop = root.getPaddingTop();
+        final int rootRight = horizontalPaddingEnd(root);
+        final int rootBottom = root.getPaddingBottom();
+
+        final int headerLeft = horizontalPaddingStart(header);
+        final int headerTop = header.getPaddingTop();
+        final int headerRight = horizontalPaddingEnd(header);
+        final int headerBottom = header.getPaddingBottom();
+        final int headerHeight = header.getLayoutParams() != null ? header.getLayoutParams().height : 0;
+
+        final int sidebarLeft = horizontalPaddingStart(sidebar);
+        final int sidebarTop = sidebar.getPaddingTop();
+        final int sidebarRight = horizontalPaddingEnd(sidebar);
+        final int sidebarBottom = sidebar.getPaddingBottom();
+        final int sidebarWidth = sidebar.getLayoutParams() != null ? sidebar.getLayoutParams().width : 0;
+
+        final int areaLeft = horizontalPaddingStart(contentArea);
+        final int areaTop = contentArea.getPaddingTop();
+        final int areaRight = horizontalPaddingEnd(contentArea);
+        final int areaBottom = contentArea.getPaddingBottom();
+
+        final View diffCard = root.findViewById(R.id.settings_diff_card);
+        final int diffTop;
+        final int diffRight;
+        if (diffCard != null && diffCard.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) diffCard.getLayoutParams();
+            diffTop = lp.topMargin;
+            diffRight = lp.rightMargin != 0 ? lp.rightMargin : lp.getMarginEnd();
+        } else {
+            diffTop = 0;
+            diffRight = 0;
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets safe = safeArea(insets);
+            // Keep root flush horizontally so header & sidebar backgrounds bleed seamlessly behind cutouts.
+            view.setPadding(rootLeft, rootTop, rootRight, rootBottom + safe.bottom);
+
+            // Header extends behind top/left/right cutouts; align < 返回 cleanly with sidebar tabs past left cutout.
+            int targetHeaderLeft = safe.left > 0
+                    ? Math.max(headerLeft, safe.left + sidebarLeft)
+                    : headerLeft;
+            int targetHeaderRight = headerRight + safe.right;
+            header.setPadding(targetHeaderLeft, headerTop + safe.top, targetHeaderRight, headerBottom);
+            ViewGroup.LayoutParams headerLp = header.getLayoutParams();
+            if (headerLp != null && headerHeight > 0 && headerLp.height != headerHeight + safe.top) {
+                headerLp.height = headerHeight + safe.top;
+                header.setLayoutParams(headerLp);
+            }
+
+            // Sidebar extends behind left cutout while preserving its exact 160dp inner navigation width.
+            sidebar.setPadding(sidebarLeft + safe.left, sidebarTop, sidebarRight, sidebarBottom);
+            ViewGroup.LayoutParams sidebarLp = sidebar.getLayoutParams();
+            if (sidebarLp != null && sidebarWidth > 0 && sidebarLp.width != sidebarWidth + safe.left) {
+                sidebarLp.width = sidebarWidth + safe.left;
+                sidebar.setLayoutParams(sidebarLp);
+            }
+
+            // Right content area avoids right-side cutout in reverse landscape (scrollbar & cards stay clear).
+            contentArea.setPadding(areaLeft, areaTop, areaRight + safe.right, areaBottom);
+
+            // Keep floating diff popover clear of right/top cutouts.
+            if (diffCard != null && diffCard.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) diffCard.getLayoutParams();
+                int targetTop = diffTop + safe.top;
+                int targetRight = diffRight + safe.right;
+                if (lp.topMargin != targetTop || lp.rightMargin != targetRight) {
+                    lp.topMargin = targetTop;
+                    lp.rightMargin = targetRight;
+                    lp.setMarginEnd(targetRight);
+                    diffCard.setLayoutParams(lp);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+
+    private static int horizontalPaddingStart(View view) {
+        int left = view.getPaddingLeft();
+        int start = view.getPaddingStart();
+        return left != 0 ? left : start;
+    }
+
+    private static int horizontalPaddingEnd(View view) {
+        int right = view.getPaddingRight();
+        int end = view.getPaddingEnd();
+        return right != 0 ? right : end;
     }
 }

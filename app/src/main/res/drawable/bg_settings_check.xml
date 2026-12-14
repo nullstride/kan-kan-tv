@@ -1,22 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Probe CTA button: translucent blue glass idle, blue-tinted Liquid Glass on TV focus -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
-        <shape>
-            <solid android:color="@color/settings_action" />
-            <corners android:radius="999dp" />
-            <stroke android:width="2dp" android:color="@color/settings_link" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="#B8263E60" />
+                    <corners android:radius="999dp" />
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#60BADAFF"
+                        android:centerColor="#2E80B8FF"
+                        android:endColor="#4280B8FF" />
+                    <corners android:radius="999dp" />
+                    <stroke android:width="1dp" android:color="#B8B8DAFF" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item android:state_pressed="true">
         <shape>
-            <solid android:color="#304A6D" />
+            <solid android:color="#3880B8FF" />
             <corners android:radius="999dp" />
+            <stroke android:width="1dp" android:color="#4D80B8FF" />
         </shape>
     </item>
     <item>
         <shape>
-            <solid android:color="#24364F" />
+            <solid android:color="@color/settings_blue_soft" />
             <corners android:radius="999dp" />
+            <stroke android:width="1dp" android:color="#3880B8FF" />
         </shape>
     </item>
 </selector>

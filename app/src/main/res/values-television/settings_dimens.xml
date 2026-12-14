@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="settings_title_text_size">24sp</dimen>
-    <dimen name="settings_label_text_size">24sp</dimen>
-    <dimen name="settings_hint_text_size">14sp</dimen>
-    <dimen name="settings_item_text_size">16sp</dimen>
-    <dimen name="settings_category_text_size">16sp</dimen>
+    <!-- Living-room 2.5–3m typography and spatial rhythm for Android TV / boxes -->
+    <dimen name="settings_title_text_size">26sp</dimen>
+    <dimen name="settings_label_text_size">26sp</dimen>
+    <dimen name="settings_subtitle_text_size">15sp</dimen>
+    <dimen name="settings_eyebrow_text_size">14sp</dimen>
+    <dimen name="settings_hint_text_size">14.5sp</dimen>
+    <dimen name="settings_item_text_size">18sp</dimen>
+    <dimen name="settings_value_text_size">17sp</dimen>
+    <dimen name="settings_category_text_size">18sp</dimen>
     <dimen name="settings_row_min_height">64dp</dimen>
-    <dimen name="settings_category_height">48dp</dimen>
-    <dimen name="settings_sidebar_width">170dp</dimen>
+    <dimen name="settings_category_height">54dp</dimen>
+    <dimen name="settings_sidebar_width">232dp</dimen>
+    <dimen name="settings_header_height">62dp</dimen>
+    <dimen name="settings_content_padding_h">32dp</dimen>
+    <dimen name="settings_content_padding_top">20dp</dimen>
+    <dimen name="settings_row_padding_h">20dp</dimen>
+    <dimen name="settings_card_radius">20dp</dimen>
+    <dimen name="settings_focus_row_radius">18dp</dimen>
+    <dimen name="settings_nav_radius">15dp</dimen>
+    <dimen name="settings_content_max_width">680dp</dimen>
+    <dimen name="settings_phone_sidebar_width">160dp</dimen>
 </resources>

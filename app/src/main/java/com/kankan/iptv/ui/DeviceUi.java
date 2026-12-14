@@ -43,4 +43,10 @@ public final class DeviceUi {
         return !isTelevision(context) && (isPhone(context)
                 || (c.screenHeightDp > 0 && c.screenHeightDp < 480));
     }
+
+    /** Narrow tablet split-screen windows switch to single-column drill-down without losing draft state. */
+    static boolean isSplitCompact(Context context) {
+        Configuration c = context.getResources().getConfiguration();
+        return isTablet(context) && c.screenWidthDp > 0 && c.screenWidthDp < 720;
+    }
 }

@@ -1,39 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Phone geometry inherits the same surfaces, colors and states as the other devices. -->
+    <!-- Phone landscape compact typography & touch geometry; shares all dark/Liquid Glass materials -->
     <style name="Widget.BjUnicomIptv.PhoneSettingsLabel" parent="Widget.BjUnicomIptv.SettingsLabel">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">19sp</item>
     </style>
+
+    <style name="Widget.BjUnicomIptv.PhoneSettingsSubtitle" parent="Widget.BjUnicomIptv.SettingsSubtitle">
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:textSize">12.5sp</item>
+    </style>
+
+    <style name="Widget.BjUnicomIptv.PhoneSettingsEyebrow" parent="Widget.BjUnicomIptv.SettingsEyebrow">
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:textSize">11.5sp</item>
+    </style>
+
     <style name="Widget.BjUnicomIptv.PhoneSettingsHint" parent="Widget.BjUnicomIptv.SettingsHint">
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">12.5sp</item>
         <item name="android:lineSpacingExtra">1dp</item>
     </style>
+
+    <style name="Widget.BjUnicomIptv.PhoneSettingsRowTitle" parent="Widget.BjUnicomIptv.SettingsRowTitle">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.BjUnicomIptv.PhoneSettingsRowDesc" parent="Widget.BjUnicomIptv.SettingsRowDesc">
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textSize">12.5sp</item>
+    </style>
+
     <style name="Widget.BjUnicomIptv.PhoneSettingsChoice" parent="Widget.BjUnicomIptv.SettingsChoice">
         <item name="android:minHeight">52dp</item>
         <item name="android:paddingTop">6dp</item>
         <item name="android:paddingBottom">6dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">15sp</item>
     </style>
+
     <style name="Widget.BjUnicomIptv.PhoneSettingsCheck" parent="Widget.BjUnicomIptv.SettingsCheck">
-        <item name="android:minHeight">52dp</item>
-        <item name="android:paddingLeft">16dp</item>
-        <item name="android:paddingRight">16dp</item>
-        <item name="android:paddingTop">6dp</item>
-        <item name="android:paddingBottom">6dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">48dp</item>
     </style>
+
     <style name="Widget.BjUnicomIptv.PhoneSettingsCategory" parent="Widget.BjUnicomIptv.HudButton">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_height">42dp</item>
         <item name="android:layout_marginBottom">4dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:gravity">center_vertical|start</item>
         <item name="android:paddingLeft">10dp</item>
         <item name="android:paddingRight">10dp</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:drawablePadding">7dp</item>
         <item name="android:background">@drawable/bg_settings_category</item>
         <item name="android:textColor">@color/settings_category_text</item>
     </style>
+
     <style name="Widget.BjUnicomIptv.PhoneSettingsAction" parent="Widget.BjUnicomIptv.HudButton">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -43,7 +69,7 @@
         <item name="android:paddingRight">12dp</item>
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">4dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:background">@drawable/bg_settings_row</item>
         <item name="android:textColor">@color/settings_control_text</item>
     </style>

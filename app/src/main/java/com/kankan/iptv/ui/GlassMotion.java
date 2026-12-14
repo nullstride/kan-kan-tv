@@ -55,8 +55,8 @@ final class GlassMotion {
                         Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
         view.animate().cancel();
         if (!enabled) {
-            view.setScaleX(scale);
-            view.setScaleY(scale);
+            view.setScaleX(1f);
+            view.setScaleY(1f);
             return;
         }
         view.animate().scaleX(scale).scaleY(scale).setDuration(190)

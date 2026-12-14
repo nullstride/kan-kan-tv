@@ -3,20 +3,53 @@
     <!-- Settings-specific semantic colors. Keep these independent from the playback HUD palette. -->
     <color name="settings_canvas">#111113</color>
     <color name="settings_sidebar">#1B1B1E</color>
+    <color name="settings_bar">#1F1F22</color>
     <color name="settings_group">#1C1C1E</color>
     <color name="settings_raised">#2C2C2E</color>
     <color name="settings_label">#F5F5F7</color>
     <color name="settings_secondary_label">#B8B8C0</color>
+    <color name="settings_tertiary_label">#888892</color>
     <color name="settings_separator">#3B3B40</color>
+    <color name="settings_hairline">#16FFFFFF</color>
+    <color name="settings_group_stroke">#11FFFFFF</color>
     <color name="settings_selection">#353538</color>
     <color name="settings_link">#80B8FF</color>
+    <color name="settings_blue_soft">#2480B8FF</color>
     <color name="settings_positive">#30D158</color>
+    <color name="settings_positive_soft">#2630D158</color>
+    <color name="settings_positive_fg">#8CE9A3</color>
     <color name="settings_warning">#FFD60A</color>
+    <color name="settings_warning_soft">#21FFD60A</color>
     <color name="settings_error">#FF6961</color>
+    <color name="settings_error_soft">#24FF6961</color>
+    <color name="settings_error_fg">#FFA09A</color>
     <color name="settings_action">#F5F5F7</color>
     <color name="settings_on_action">#1D1D1F</color>
-    <color name="settings_disabled_surface">#303034</color>
-    <color name="settings_disabled_text">#A0A0A8</color>
-    <color name="settings_input_surface">#151517</color>
-    <color name="settings_input_border">#505057</color>
+    <color name="settings_disabled_surface">#2A2A2E</color>
+    <color name="settings_disabled_text">#7E7E88</color>
+    <color name="settings_input_surface">#141416</color>
+    <color name="settings_input_border">#48484E</color>
+
+    <!-- Apple Liquid Glass focus & unified dark-glass selection tokens -->
+    <color name="settings_glass_selected_top">#1BFFFFFF</color>
+    <color name="settings_glass_selected_bottom">#0BFFFFFF</color>
+    <color name="settings_glass_selected_stroke">#1FFFFFFF</color>
+    <color name="settings_glass_selected_specular">#29FFFFFF</color>
+
+    <color name="settings_tv_focus_base">#D82E323A</color>
+    <color name="settings_tv_focus_wash_top">#38FFFFFF</color>
+    <color name="settings_tv_focus_wash_mid">#0EFFFFFF</color>
+    <color name="settings_tv_focus_wash_bottom">#1CFFFFFF</color>
+    <color name="settings_tv_focus_stroke">#70FFFFFF</color>
+    <color name="settings_tv_focus_specular">#9EFFFFFF</color>
+    <color name="settings_tv_focus_desc">#D2D5DE</color>
+    <color name="settings_tv_focus_val">#ECEDF2</color>
+    <color name="settings_tv_focus_val_changed">#9ECAFF</color>
+
+    <!-- Liquid Glass luminous silver switch tokens (non-green) -->
+    <color name="settings_switch_off_track">#0FFFFFFF</color>
+    <color name="settings_switch_off_stroke">#24FFFFFF</color>
+    <color name="settings_switch_on_base">#708E96A6</color>
+    <color name="settings_switch_on_stroke">#80FFFFFF</color>
+    <color name="settings_switch_tick">#B8FFFFFF</color>
 </resources>

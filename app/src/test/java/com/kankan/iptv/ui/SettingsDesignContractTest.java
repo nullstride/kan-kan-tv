@@ -4,7 +4,6 @@ import android.graphics.Color;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.CompoundButton;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
@@ -57,14 +56,15 @@ public class SettingsDesignContractTest {
     }
 
     @Test @Config(qualifiers = "sw320dp-w640dp-h320dp-land-mdpi")
-    public void landscapePhoneUsesFrozenSidebarAndSwitchControls() {
+    public void landscapePhoneUsesSingleLineSidebarVisibleBackAndLiquidGlassSwitches() {
         try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class).setup()) {
             AlertDialog settings = openSettings(life.get());
-            LinearLayout categories = settings.findViewById(R.id.settings_categories);
-            assertEquals(136, categories.getLayoutParams().width);
-            assertEquals(68, settings.findViewById(R.id.settings_header).getLayoutParams().height);
-            assertEquals(52, settings.findViewById(R.id.settings_panel_playback)
-                    .findViewById(R.id.cb_settings_mediacodec).getMinimumHeight());
+            View sidebar = settings.findViewById(R.id.settings_sidebar_container);
+            assertTrue("Phone sidebar must prevent 5-char tab wrapping",
+                    sidebar.getLayoutParams().width >= 156);
+            assertEquals(52, settings.findViewById(R.id.settings_header).getLayoutParams().height);
+            assertEquals(View.VISIBLE, settings.findViewById(R.id.btn_phone_settings_back).getVisibility());
+            assertEquals(52, settings.findViewById(R.id.row_h264).getMinimumHeight());
             int[] switches = {
                     R.id.cb_settings_mediacodec,
                     R.id.cb_settings_hevc,
@@ -73,49 +73,55 @@ public class SettingsDesignContractTest {
                     R.id.cb_settings_all_channels
             };
             for (int id : switches) {
-                assertTrue(settings.findViewById(id) instanceof SwitchCompat);
-                assertTrue(settings.findViewById(id).getMinimumHeight() >= 48);
+                SwitchCompat sw = settings.findViewById(id);
+                assertNotNull(sw);
+                assertTrue(sw.getMinimumHeight() >= 48);
+                assertNull("Switch must not apply legacy green trackTint", sw.getTrackTintList());
+                assertTrue("Switch must use Liquid Glass silver track",
+                        LiquidGlassSwitchDrawables.isLiquidGlassTrack(sw.getTrackDrawable()));
             }
         }
     }
 
     @Test @Config(qualifiers = "sw600dp-w1120dp-h787dp-land-mdpi")
-    public void padGeometryMatchesTheCompactHtmlPanel() {
+    public void padGeometryMatchesTheV2LiquidGlassSpec() {
         try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class).setup()) {
             AlertDialog settings = openSettings(life.get());
-            assertEquals(170, ((LinearLayout) settings.findViewById(R.id.settings_categories))
-                    .getLayoutParams().width);
-            assertEquals(76, settings.findViewById(R.id.settings_header).getLayoutParams().height);
-            assertEquals(48, settings.findViewById(R.id.settings_tab_network).getLayoutParams().height);
-            assertEquals(26, settings.findViewById(R.id.settings_panel_network).getPaddingStart());
+            assertEquals(212, settings.findViewById(R.id.settings_sidebar_container).getLayoutParams().width);
+            assertEquals(64, settings.findViewById(R.id.settings_header).getLayoutParams().height);
+            assertEquals(46, settings.findViewById(R.id.settings_tab_network).getLayoutParams().height);
+            assertEquals(28, settings.findViewById(R.id.settings_panel_network).getPaddingStart());
             assertEquals(18f, ((android.graphics.drawable.GradientDrawable)
                     ContextCompat.getDrawable(life.get(), R.drawable.bg_settings_group)).getCornerRadius(), 0f);
+            assertEquals(View.GONE, settings.findViewById(R.id.group_tv_autostart).getVisibility());
         }
     }
 
     @Test @Config(qualifiers = "sw360dp-w640dp-h360dp-land-television-mdpi")
-    public void televisionUsesTheSameRowsAndSidebarAsTheReference() {
+    public void televisionUsesLivingRoomDimensionsAndTvOnlyAutoStart() {
         try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class).setup()) {
             AlertDialog settings = openSettings(life.get());
-            assertEquals(170, ((LinearLayout) settings.findViewById(R.id.settings_categories))
-                    .getLayoutParams().width);
-            assertEquals(48, settings.findViewById(R.id.settings_tab_network).getLayoutParams().height);
-            assertEquals(64, settings.findViewById(R.id.cb_settings_mediacodec).getMinimumHeight());
+            assertEquals(232, settings.findViewById(R.id.settings_sidebar_container).getLayoutParams().width);
+            assertEquals(54, settings.findViewById(R.id.settings_tab_network).getLayoutParams().height);
+            assertEquals(64, settings.findViewById(R.id.row_h264).getMinimumHeight());
+            assertEquals(View.VISIBLE, settings.findViewById(R.id.group_tv_autostart).getVisibility());
+            assertEquals(View.VISIBLE, settings.findViewById(R.id.settings_tv_legend).getVisibility());
         }
     }
 
     @Test @Config(qualifiers = "sw320dp-w640dp-h320dp-land-mdpi")
-    public void cleanDirtyAndBackConfirmationFollowTheTransactionContract() {
+    public void cleanDirtyAndBackConfirmationFollowTheQuietTransactionContract() {
         try (ActivityController<MainActivity> life = Robolectric.buildActivity(MainActivity.class).setup()) {
             AlertDialog settings = openSettings(life.get());
             TextView status = settings.findViewById(R.id.tv_phone_settings_status);
             View save = settings.findViewById(R.id.btn_settings_save);
-            assertEquals("全部已保存", status.getText().toString());
+            assertEquals(View.GONE, status.getVisibility());
             assertFalse(save.isEnabled());
 
             CompoundButton range = settings.findViewById(R.id.cb_settings_all_channels);
             range.toggle();
-            assertEquals("• 有修改 · 待应用", status.getText().toString());
+            assertEquals(View.VISIBLE, status.getVisibility());
+            assertEquals("● 已改 1 项", status.getText().toString());
             assertEquals(Color.rgb(255, 214, 10), status.getCurrentTextColor());
             assertTrue(save.isEnabled());
 

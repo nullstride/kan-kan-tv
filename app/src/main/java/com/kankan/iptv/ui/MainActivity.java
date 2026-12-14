@@ -670,7 +670,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void requestFocusCompat(View target) {
+    void requestFocusCompat(View target) {
         if (target == null) {
             return;
         }
@@ -2103,180 +2103,49 @@ public class MainActivity extends AppCompatActivity {
         configurePhoneSettings(view);
         if (sourceNetworkController != null) sourceNetworkController.bindSettings(view);
         RadioGroup rgStreamMode = view.findViewById(R.id.rg_stream_mode);
-        Button streamModeButton = view.findViewById(R.id.btn_settings_stream_mode);
         EditText etUdpxy = view.findViewById(R.id.et_settings_udpxy);
         RadioGroup rgPlayerCore = view.findViewById(R.id.rg_player_core);
-        Button playerCoreButton = view.findViewById(R.id.btn_settings_player_core);
-        CompoundButton cbMediaCodec = view.findViewById(R.id.cb_settings_mediacodec);
-        CompoundButton cbHevc = view.findViewById(R.id.cb_settings_hevc);
-        CompoundButton cbOpenSlEs = view.findViewById(R.id.cb_settings_opensles);
-        CompoundButton cbTextureView = view.findViewById(R.id.cb_settings_textureview);
-        CompoundButton cbAllChannels = view.findViewById(R.id.cb_settings_all_channels);
-        CompoundButton cbAutoStart = view.findViewById(R.id.cb_settings_auto_start);
-        cbAutoStart.setChecked(settings.isAutoStartOnBoot());
+        androidx.appcompat.widget.SwitchCompat cbMediaCodec = view.findViewById(R.id.cb_settings_mediacodec);
+        androidx.appcompat.widget.SwitchCompat cbHevc = view.findViewById(R.id.cb_settings_hevc);
+        androidx.appcompat.widget.SwitchCompat cbOpenSlEs = view.findViewById(R.id.cb_settings_opensles);
+        androidx.appcompat.widget.SwitchCompat cbTextureView = view.findViewById(R.id.cb_settings_textureview);
+        androidx.appcompat.widget.SwitchCompat cbAllChannels = view.findViewById(R.id.cb_settings_all_channels);
+        androidx.appcompat.widget.SwitchCompat cbAutoStart = view.findViewById(R.id.cb_settings_auto_start);
 
-        int mode = settings.getStreamMode();
-        if (mode == IptvSettings.STREAM_MODE_UDPXY) {
-            rgStreamMode.check(R.id.rb_stream_udpxy);
-        } else if (mode == IptvSettings.STREAM_MODE_LOCAL_PROXY) {
-            rgStreamMode.check(R.id.rb_stream_local_proxy);
-        } else {
-            rgStreamMode.check(R.id.rb_stream_direct_rtp);
-        }
+        Runnable loadSavedValues = () -> {
+            cbAutoStart.setChecked(settings.isAutoStartOnBoot());
+            int mode = settings.getStreamMode();
+            if (mode == IptvSettings.STREAM_MODE_UDPXY) rgStreamMode.check(R.id.rb_stream_udpxy);
+            else if (mode == IptvSettings.STREAM_MODE_LOCAL_PROXY) rgStreamMode.check(R.id.rb_stream_local_proxy);
+            else rgStreamMode.check(R.id.rb_stream_direct_rtp);
 
-        etUdpxy.setText(settings.getUdpxyAddress());
+            etUdpxy.setText(settings.getUdpxyAddress());
 
-        int playerCore = settings.getPlayerType();
-        if (playerCore == IptvSettings.PLAYER_UTV) {
-            rgPlayerCore.check(R.id.rb_core_exo);
-        } else if (playerCore == IptvSettings.PLAYER_ANDROID_MEDIA) {
-            rgPlayerCore.check(R.id.rb_core_android);
-        } else {
-            rgPlayerCore.check(R.id.rb_core_ijk);
-        }
+            int playerCore = settings.getPlayerType();
+            if (playerCore == IptvSettings.PLAYER_UTV) rgPlayerCore.check(R.id.rb_core_exo);
+            else if (playerCore == IptvSettings.PLAYER_ANDROID_MEDIA) rgPlayerCore.check(R.id.rb_core_android);
+            else rgPlayerCore.check(R.id.rb_core_ijk);
 
-        cbMediaCodec.setChecked(settings.isMediaCodecEnabled());
-        cbHevc.setChecked(settings.isMediaCodecHevcEnabled());
-        cbOpenSlEs.setChecked(settings.isOpenSlEsEnabled());
-        cbTextureView.setChecked(settings.getRenderViewType() == IjkVideoView.RENDER_TEXTURE_VIEW);
-        if (android.os.Build.VERSION.SDK_INT < 24) {
-            cbTextureView.setEnabled(false);
-            cbTextureView.setText("TextureView 渲染（旧系统自动启用）");
-        }
-        cbAllChannels.setChecked(settings.isIncludeAllRepoChannels());
+            cbMediaCodec.setChecked(settings.isMediaCodecEnabled());
+            cbHevc.setChecked(settings.isMediaCodecHevcEnabled());
+            cbOpenSlEs.setChecked(settings.isOpenSlEsEnabled());
+            cbTextureView.setChecked(settings.getRenderViewType() == IjkVideoView.RENDER_TEXTURE_VIEW);
+            if (android.os.Build.VERSION.SDK_INT < 24) {
+                cbTextureView.setEnabled(false);
+            }
+            cbAllChannels.setChecked(settings.isIncludeAllRepoChannels());
+        };
+        loadSavedValues.run();
+
         sourceSettingsController = new SourceSettingsController(this, view, settings, repository, customM3uDialogHelper);
         final SourceSettingsController sourceDraft = sourceSettingsController;
-
-        View proxyAddressGroup = view.findViewById(R.id.proxy_address_group);
-        TextView streamHint = view.findViewById(R.id.tv_stream_mode_hint);
-        Runnable updateNetworkOptions = () -> {
-            int checked = rgStreamMode.getCheckedRadioButtonId();
-            streamModeButton.setText(checked == R.id.rb_stream_udpxy ? "路由器代理"
-                    : checked == R.id.rb_stream_local_proxy ? "内置代理" : "组播直连");
-            proxyAddressGroup.setVisibility(checked == R.id.rb_stream_udpxy ? View.VISIBLE : View.GONE);
-            streamHint.setText((checked == R.id.rb_stream_udpxy
-                    ? "通过路由器的 udpxy 服务，将组播转换为 HTTP 播放。"
-                    : checked == R.id.rb_stream_local_proxy
-                    ? "由应用接收当前网络的组播数据；光猫或路由器仍需把 IPTV 送到此网络。"
-                    : "直接接收组播流，需要当前网络支持 IGMP。")
-                    + " HTTP / HLS 节目源按原地址播放。");
-        };
-        rgStreamMode.setOnCheckedChangeListener((group, checkedId) -> updateNetworkOptions.run());
-        updateNetworkOptions.run();
-        streamModeButton.setOnClickListener(v -> {
-            int selected = rgStreamMode.getCheckedRadioButtonId() == R.id.rb_stream_local_proxy ? 1
-                    : rgStreamMode.getCheckedRadioButtonId() == R.id.rb_stream_direct_rtp ? 2 : 0;
-            int[] ids = {R.id.rb_stream_udpxy, R.id.rb_stream_local_proxy, R.id.rb_stream_direct_rtp};
-            String[] labels = {"路由器代理 · udpxy", "内置代理 · 本机组播转 HTTP", "组播直连 · RTP / IGMP"};
-            AlertDialog picker = new MaterialAlertDialogBuilder(this)
-                    .setTitle("连接方式")
-                    .setSingleChoiceItems(labels, selected, (d, which) -> {
-                        rgStreamMode.check(ids[which]);
-                        d.dismiss();
-                        streamModeButton.requestFocus();
-                    })
-                    .setNegativeButton("取消", (d, which) -> streamModeButton.requestFocus())
-                    .create();
-            NetworkDialogUi.show(this, picker);
-        });
-
-        CompoundButton[] ijkOptions = {cbMediaCodec, cbHevc, cbOpenSlEs};
-        Runnable updateDecoderOptions = () -> {
-            boolean ijk = rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_ijk;
-            playerCoreButton.setText(ijk ? "IjkMediaPlayer"
-                    : rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_exo
-                    ? "UTVPlayer" : "AndroidMediaPlayer");
-            ((TextView) view.findViewById(R.id.tv_decoder_options_hint)).setText(ijk
-                    ? "硬件解码和 OpenSL ES 音频输出适用于当前 Ijk 内核。"
-                    : rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_exo
-                    ? "硬件解码适用于当前 UTV 内核；OpenSL ES 仅适用于 Ijk。"
-                    : "系统内核自行选择解码器，以下三项不适用。");
-            for (CompoundButton option : ijkOptions) {
-                boolean enabled = ijk || (rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_exo
-                        && option != cbOpenSlEs);
-                option.setEnabled(enabled);
-                option.setAlpha(enabled ? 1f : 0.45f);
-            }
-        };
-        rgPlayerCore.setOnCheckedChangeListener((group, checkedId) -> updateDecoderOptions.run());
-        updateDecoderOptions.run();
-        playerCoreButton.setOnClickListener(v -> {
-            int selected = rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_exo ? 1
-                    : rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_android ? 2 : 0;
-            int[] ids = {R.id.rb_core_ijk, R.id.rb_core_exo, R.id.rb_core_android};
-            String[] labels = {"IjkMediaPlayer", "UTVPlayer", "AndroidMediaPlayer"};
-            AlertDialog picker = new MaterialAlertDialogBuilder(this)
-                    .setTitle("播放内核")
-                    .setSingleChoiceItems(labels, selected, (d, which) -> {
-                        rgPlayerCore.check(ids[which]);
-                        d.dismiss();
-                        playerCoreButton.requestFocus();
-                    })
-                    .setNegativeButton("取消", (d, which) -> playerCoreButton.requestFocus())
-                    .create();
-            NetworkDialogUi.show(this, picker);
-        });
 
         AlertDialog settingsDialog = new MaterialAlertDialogBuilder(this)
                 .setView(view)
                 .create();
-        int[] tabIds = {R.id.settings_tab_network, R.id.settings_tab_playback, R.id.settings_tab_channels};
-        int[] panelIds = {R.id.settings_panel_network, R.id.settings_panel_playback, R.id.settings_panel_channels};
-        int[] firstControlIds = {R.id.btn_check_network_sources, R.id.btn_settings_player_core, R.id.btn_settings_source};
-        boolean[] switchingTab = {false};
-        for (int i = 0; i < tabIds.length; i++) {
-            final int index = i;
-            View tab = view.findViewById(tabIds[i]);
-            Runnable selectTab = () -> {
-                if (switchingTab[0]) return;
-                switchingTab[0] = true;
-                try {
-                    for (int p = 0; p < panelIds.length; p++) {
-                        view.findViewById(tabIds[p]).setSelected(p == index);
-                        view.findViewById(panelIds[p]).setVisibility(p == index ? View.VISIBLE : View.GONE);
-                    }
-                } finally {
-                    switchingTab[0] = false;
-                }
-            };
-            tab.setOnClickListener(v -> {
-                selectTab.run();
-                // Touch selection must not make the tab consume its next tap only to gain focus.
-                if (!tab.isInTouchMode()) tab.requestFocus();
-            });
-            tab.setOnKeyListener((v, keyCode, event) -> {
-                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    int next = index + (keyCode == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
-                    if (next >= 0 && next < tabIds.length) {
-                        requestFocusCompat(view.findViewById(tabIds[next]));
-                        return true;
-                    }
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    selectTab.run();
-                    requestFocusCompat(view.findViewById(firstControlIds[index]));
-                    return true;
-                }
-                return false;
-            });
-        }
-        // 所有设置行均可向左返回当前分类，隐藏面板不参与焦点搜索。
-        int[][] panelControls = {
-                {R.id.btn_settings_stream_mode, R.id.btn_check_network_sources, R.id.btn_network_advanced,
-                        R.id.et_settings_udpxy},
-                {R.id.btn_settings_player_core, R.id.cb_settings_mediacodec, R.id.cb_settings_hevc},
-                {R.id.btn_settings_source, R.id.cb_settings_all_channels}
-        };
-        for (int p = 0; p < panelControls.length; p++) {
-            for (int controlId : panelControls[p]) view.findViewById(controlId).setNextFocusLeftId(tabIds[p]);
-        }
-        IntSettingValue draftMode = () -> rgStreamMode.getCheckedRadioButtonId() == R.id.rb_stream_udpxy
-                ? IptvSettings.STREAM_MODE_UDPXY : rgStreamMode.getCheckedRadioButtonId() == R.id.rb_stream_local_proxy
-                ? IptvSettings.STREAM_MODE_LOCAL_PROXY : IptvSettings.STREAM_MODE_DIRECT_RTP;
-        IntSettingValue draftCore = () -> rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_exo
-                ? IptvSettings.PLAYER_UTV : rgPlayerCore.getCheckedRadioButtonId() == R.id.rb_core_android
-                ? IptvSettings.PLAYER_ANDROID_MEDIA : IptvSettings.PLAYER_IJK;
+
+        IntSettingValue draftMode = () -> SettingsDialogBinder.currentStreamMode(rgStreamMode);
+        IntSettingValue draftCore = () -> SettingsDialogBinder.currentPlayerCore(rgPlayerCore);
         BooleanSettingValue playbackChanges = () -> draftMode.getAsInt() != settings.getStreamMode()
                 || !etUdpxy.getText().toString().trim().equals(settings.getUdpxyAddress())
                 || draftCore.getAsInt() != settings.getPlayerType()
@@ -2284,57 +2153,94 @@ public class MainActivity extends AppCompatActivity {
                 || cbHevc.isChecked() != settings.isMediaCodecHevcEnabled()
                 || cbOpenSlEs.isChecked() != settings.isOpenSlEsEnabled()
                 || cbTextureView.isChecked() != (settings.getRenderViewType() == IjkVideoView.RENDER_TEXTURE_VIEW);
-        TextView draftStatus = view.findViewById(R.id.tv_phone_settings_status);
-        view.findViewById(R.id.btn_settings_licenses).setOnClickListener(v -> OpenSourceLicenses.show(this));
-        Button saveButton = view.findViewById(R.id.btn_settings_save);
         BooleanSettingValue hasChanges = () -> sourceDraft.hasChanges() || playbackChanges.getAsBoolean()
                 || cbAutoStart.isChecked() != settings.isAutoStartOnBoot();
+
+        final SettingsDialogBinder[] binderRef = new SettingsDialogBinder[1];
         Runnable updateDraftStatus = () -> {
-            boolean dirty = hasChanges.getAsBoolean();
-            draftStatus.setText(dirty ? "• 有修改 · 待应用" : "全部已保存");
-            draftStatus.setContentDescription(dirty ? "有修改，待应用" : "全部已保存");
-            draftStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this,
-                    dirty ? R.color.settings_warning : R.color.settings_secondary_label));
-            saveButton.setEnabled(dirty);
-            if (!"正在应用".contentEquals(saveButton.getText())) saveButton.setText("保存并应用");
+            if (binderRef[0] == null) return;
+            java.util.List<SettingsDraft.DiffItem> diffs = SettingsDraft.computeDiffs(
+                    settings, sourceDraft, draftMode.getAsInt(), etUdpxy.getText().toString(),
+                    draftCore.getAsInt(), cbMediaCodec.isChecked(), cbHevc.isChecked(),
+                    cbOpenSlEs.isChecked(), cbTextureView.isChecked(), cbAllChannels.isChecked(),
+                    cbAutoStart.isChecked());
+            binderRef[0].updateDraftChrome(diffs);
+            if (sourceNetworkController != null && activeSettingsDialog == settingsDialog && settingsDialog.isShowing()) {
+                sourceNetworkController.notifyDraftChanged(networkCheckConfig());
+            }
         };
-        sourceDraft.setOnChangeListener(updateDraftStatus);
-        rgStreamMode.setOnCheckedChangeListener((group, checkedId) -> {
-            updateNetworkOptions.run();
-            updateDraftStatus.run();
-        });
-        rgPlayerCore.setOnCheckedChangeListener((group, checkedId) -> {
-            updateDecoderOptions.run();
-            updateDraftStatus.run();
-        });
-        for (CompoundButton option : new CompoundButton[]{cbMediaCodec, cbHevc, cbOpenSlEs, cbTextureView}) {
-            option.setOnCheckedChangeListener((button, checked) -> updateDraftStatus.run());
-        }
-        etUdpxy.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { updateDraftStatus.run(); }
-            @Override public void afterTextChanged(Editable s) { }
-        });
-        cbAutoStart.setOnCheckedChangeListener((button, checked) -> updateDraftStatus.run());
-        updateDraftStatus.run();
+
+        Button saveButton = view.findViewById(R.id.btn_settings_save);
         Runnable closeSettings = () -> {
             if (!hasChanges.getAsBoolean()) {
                 settingsDialog.dismiss();
                 return;
             }
-            AlertDialog confirm = new MaterialAlertDialogBuilder(this)
+            AlertDialog confirm = new MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_BjUnicomIptv_StatusDialog)
+                    .setBackground(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_settings_sheet))
                     .setTitle("有修改尚未应用")
                     .setMessage("继续编辑、放弃本次修改，或保存并应用后返回播放。")
                     .setPositiveButton("保存并应用", (d, which) -> saveButton.performClick())
                     .setNeutralButton("放弃修改", (d, which) -> settingsDialog.dismiss())
-                    .setNegativeButton("继续编辑", (d, which) -> view.findViewById(R.id.btn_settings_cancel).requestFocus())
+                    .setNegativeButton("继续编辑", (d, which) -> {
+                        View cancel = view.findViewById(R.id.btn_settings_cancel);
+                        if (cancel != null && cancel.getVisibility() == View.VISIBLE) cancel.requestFocus();
+                    })
                     .create();
             confirm.setOnShowListener(d -> confirm.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
             confirm.show();
         };
+
+        SettingsDialogBinder binder = new SettingsDialogBinder(
+                this, view, settings, sourceDraft, new SettingsDialogBinder.Callbacks() {
+            @Override public void onDraftMutated() { updateDraftStatus.run(); }
+            @Override public void onRequestSave() { saveButton.performClick(); }
+            @Override public void onRequestClose() { closeSettings.run(); }
+            @Override public void onOpenSourcePicker() { sourceDraft.chooseSource(); }
+            @Override public void onDiscardAll() {
+                loadSavedValues.run();
+                sourceDraft.discardPending();
+                binderRef[0].syncNetworkUi(rgStreamMode, etUdpxy, true);
+                binderRef[0].syncPlaybackUi(rgPlayerCore, cbMediaCodec, cbHevc, cbOpenSlEs, cbTextureView);
+                updateDraftStatus.run();
+                Toast.makeText(MainActivity.this, "已还原为当前生效配置", Toast.LENGTH_SHORT).show();
+            }
+        });
+        binderRef[0] = binder;
+        binder.bind(rgStreamMode, etUdpxy, rgPlayerCore, cbMediaCodec, cbHevc, cbOpenSlEs,
+                cbTextureView, cbAllChannels, cbAutoStart);
+
+        view.findViewById(R.id.btn_settings_licenses).setOnClickListener(v -> OpenSourceLicenses.show(this));
+        sourceDraft.setOnChangeListener(updateDraftStatus);
+        rgStreamMode.setOnCheckedChangeListener((group, checkedId) -> {
+            binder.syncNetworkUi(rgStreamMode, etUdpxy, true);
+            updateDraftStatus.run();
+        });
+        rgPlayerCore.setOnCheckedChangeListener((group, checkedId) -> {
+            binder.syncPlaybackUi(rgPlayerCore, cbMediaCodec, cbHevc, cbOpenSlEs, cbTextureView);
+            updateDraftStatus.run();
+        });
+        for (CompoundButton option : new CompoundButton[]{cbMediaCodec, cbHevc, cbOpenSlEs, cbTextureView}) {
+            option.setOnCheckedChangeListener((button, checked) -> {
+                binder.syncPlaybackUi(rgPlayerCore, cbMediaCodec, cbHevc, cbOpenSlEs, cbTextureView);
+                updateDraftStatus.run();
+            });
+        }
+        cbAutoStart.setOnCheckedChangeListener((button, checked) -> updateDraftStatus.run());
+        updateDraftStatus.run();
+
         view.findViewById(R.id.btn_settings_cancel).setOnClickListener(v -> closeSettings.run());
         saveButton.setOnClickListener(v -> {
             if (!hasChanges.getAsBoolean()) return;
+            if (draftMode.getAsInt() == IptvSettings.STREAM_MODE_UDPXY) {
+                String addrErr = binder.syncUdpxyValidation(rgStreamMode, etUdpxy);
+                if (!addrErr.isEmpty()) {
+                    binder.selectTab(SettingsDraft.TAB_NETWORK, true);
+                    Toast.makeText(this, "保存前请修正：" + addrErr, Toast.LENGTH_LONG).show();
+                    etUdpxy.requestFocus();
+                    return;
+                }
+            }
             saveButton.setEnabled(false);
             saveButton.setText("正在应用");
             boolean reloadPlayback = currentChannel == null || sourceDraft.hasChanges() || playbackChanges.getAsBoolean();
@@ -2348,8 +2254,9 @@ public class MainActivity extends AppCompatActivity {
             settings.setAutoStartOnBoot(cbAutoStart.isChecked());
             settings.setStreamMode(draftMode.getAsInt());
             if (settings.hasConfiguredUdpxy() || !etUdpxy.getText().toString().trim().equals(settings.getUdpxyAddress())
-                    || draftMode.getAsInt() == IptvSettings.STREAM_MODE_UDPXY)
+                    || draftMode.getAsInt() == IptvSettings.STREAM_MODE_UDPXY) {
                 settings.setUdpxyAddress(etUdpxy.getText().toString());
+            }
             settings.setPlayerType(draftCore.getAsInt());
             settings.setMediaCodecEnabled(cbMediaCodec.isChecked());
             settings.setMediaCodecHevcEnabled(cbHevc.isChecked());
@@ -2392,7 +2299,9 @@ public class MainActivity extends AppCompatActivity {
         settingsDialog.setCanceledOnTouchOutside(false);
         settingsDialog.setOnKeyListener((dialog, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_BACK) return false;
-            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) closeSettings.run();
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                if (!binder.handleSplitBackIfNeeded()) closeSettings.run();
+            }
             return true;
         });
         view.findViewById(R.id.btn_settings_scan).setOnClickListener(v -> {
@@ -2415,17 +2324,22 @@ public class MainActivity extends AppCompatActivity {
         view.findViewById(R.id.btn_settings_shared_sources).setOnClickListener(v -> sourceDraft.browseSharedSources());
         view.findViewById(R.id.btn_settings_export).setOnClickListener(v ->
                 PlaylistExporter.show(this, repository.getAllChannels(), settings.getUdpxyAddress()));
-        view.findViewById(initialTab).performClick();
+
+        int initialIdx = initialTab == R.id.settings_tab_playback ? SettingsDraft.TAB_PLAYBACK
+                : initialTab == R.id.settings_tab_channels ? SettingsDraft.TAB_CHANNELS
+                : SettingsDraft.TAB_NETWORK;
+        binder.selectTab(initialIdx, false);
         boolean[] initialFocusPending = {true};
         view.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
             if (hasFocus && initialFocusPending[0]) {
                 initialFocusPending[0] = false;
-                view.findViewById(initialTab).performClick();
+                if (DeviceUi.isTelevision(this)) requestFocusCompat(view.findViewById(initialTab));
             }
         });
         activeSettingsDialog = settingsDialog;
         settingsDialog.setOnDismissListener(d -> {
             if (activeSettingsDialog == settingsDialog) activeSettingsDialog = null;
+            if (sourceNetworkController != null) sourceNetworkController.unbindSettings();
             sourceDraft.close();
             if (sourceSettingsController == sourceDraft) sourceSettingsController = null;
         });
@@ -2434,8 +2348,9 @@ public class MainActivity extends AppCompatActivity {
             PhonePages.fill(this, settingsDialog, view);
         } else if (settingsDialog.getWindow() != null) {
             settingsDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            fitDialogWindow(settingsDialog, 16, DeviceUi.isTelevision(this) ? 920 : 780,
-                    DeviceUi.isTelevision(this) ? 620 : 590);
+            int maxW = DeviceUi.isSplitCompact(this) ? 448 : DeviceUi.isTelevision(this) ? 960 : 840;
+            int maxH = DeviceUi.isTelevision(this) ? 620 : 600;
+            fitDialogWindow(settingsDialog, 16, maxW, maxH);
         }
         if (DeviceUi.isTelevision(this)) requestFocusCompat(view.findViewById(initialTab));
     }

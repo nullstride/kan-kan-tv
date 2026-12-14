@@ -1,28 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Setting row background: transparent idle, subtle glass press/hover on touch, Apple Liquid Glass on TV focus -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape>
-            <solid android:color="#00000000"/>
-            <corners android:radius="12dp"/>
+            <solid android:color="#00000000" />
+            <corners android:radius="@dimen/settings_focus_row_radius" />
         </shape>
     </item>
-    <item android:state_focused="true">
-        <shape>
-            <solid android:color="@color/settings_action"/>
-            <corners android:radius="12dp"/>
-            <stroke android:width="2dp" android:color="#66FFFFFF"/>
-        </shape>
-    </item>
+    <item android:state_focused="true" android:drawable="@drawable/bg_settings_tv_focus_glass" />
     <item android:state_pressed="true">
         <shape>
-            <solid android:color="@color/settings_raised"/>
-            <corners android:radius="12dp"/>
+            <solid android:color="#11FFFFFF" />
+            <corners android:radius="@dimen/settings_focus_row_radius" />
+        </shape>
+    </item>
+    <item android:state_hovered="true">
+        <shape>
+            <solid android:color="#0AFFFFFF" />
+            <corners android:radius="@dimen/settings_focus_row_radius" />
         </shape>
     </item>
     <item>
         <shape>
-            <solid android:color="#00000000"/>
-            <corners android:radius="12dp"/>
+            <solid android:color="#00000000" />
+            <corners android:radius="@dimen/settings_focus_row_radius" />
         </shape>
     </item>
 </selector>

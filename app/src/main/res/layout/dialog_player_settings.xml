@@ -1,263 +1,1850 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/bg_settings_surface" android:clipToOutline="true"
-    android:orientation="vertical">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_shell_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_settings_surface"
+    android:clipChildren="false"
+    android:clipToOutline="true"
+    android:clipToPadding="false">
 
-    <LinearLayout android:id="@+id/settings_header"
-        android:layout_width="match_parent" android:layout_height="76dp"
-        android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="24dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginEnd="18dp" android:text="看看电视"
-            android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium" android:text="设置"
-            android:textColor="@color/settings_label" android:textSize="16sp" />
-        <TextView android:id="@+id/tv_phone_settings_status"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:text="全部已保存"
-            android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
-    </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="@color/settings_separator" />
+    <LinearLayout
+        android:id="@+id/settings_shell_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical">
 
-    <LinearLayout android:id="@+id/settings_body"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:baselineAligned="false" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/settings_categories"
-            android:layout_width="@dimen/settings_sidebar_width" android:layout_height="match_parent"
-            android:background="@color/settings_sidebar" android:orientation="vertical"
-            android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="20dp">
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_network"
-                style="@style/Widget.BjUnicomIptv.SettingsCategory" android:text="网络连接" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_playback"
-                style="@style/Widget.BjUnicomIptv.SettingsCategory" android:text="播放设置" />
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/settings_tab_channels"
-                style="@style/Widget.BjUnicomIptv.SettingsCategory" android:text="频道管理" />
+        <!-- Quiet Header: zero redundant "全部已保存" noise when clean -->
+        <LinearLayout
+            android:id="@+id/settings_header"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/settings_header_height"
+            android:background="@drawable/bg_settings_toolbar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
+
+            <LinearLayout
+                android:id="@+id/btn_split_back"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_settings_secondary_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="12dp"
+                android:visibility="gone">
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_flat_chevron_left" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="设置"
+                    android:textColor="@color/settings_label"
+                    android:textSize="13.5sp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_settings_brand"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:text="看看电视"
+                android:textColor="@color/settings_tertiary_label"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:id="@+id/tv_settings_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="设置"
+                android:textColor="@color/settings_label"
+                android:textSize="18sp" />
+
+            <!-- Quiet status pill: hidden when clean, amber when dirty, green briefly on apply -->
+            <TextView
+                android:id="@+id/tv_phone_settings_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_settings_chip_amber"
+                android:clickable="true"
+                android:focusable="false"
+                android:paddingStart="11dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="5dp"
+                android:text=""
+                android:textColor="@color/settings_warning"
+                android:textSize="12.5sp"
+                android:fontFamily="sans-serif-medium"
+                android:visibility="gone" />
+
+            <!-- Close button shown on Pad wide/split; hidden on TV (Back key exits, still clickable for contract) -->
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/btn_settings_cancel"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_settings_secondary_button"
+                android:contentDescription="关闭设置"
+                android:scaleType="center"
+                android:src="@drawable/ic_settings_close"
+                android:tint="@color/settings_label" />
         </LinearLayout>
-        <View android:id="@+id/settings_category_divider" android:layout_width="1dp"
-            android:layout_height="match_parent" android:background="@color/settings_separator" />
 
-        <FrameLayout android:id="@+id/settings_content"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/settings_hairline" />
 
-            <ScrollView android:id="@+id/settings_panel_network"
-                android:layout_width="match_parent" android:layout_height="match_parent"
-                android:clipToPadding="false" android:fillViewport="true"
-                android:padding="26dp" android:visibility="visible">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsLabel" android:text="网络连接" />
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
-                        android:layout_marginBottom="20dp" android:text="检测当前配置，修改后统一应用" />
+        <!-- Workspace: Left Sidebar + Right Main Scrollable Content -->
+        <LinearLayout
+            android:id="@+id/settings_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
 
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_group" android:clipToOutline="true"
+            <!-- Left Sidebar -->
+            <LinearLayout
+                android:id="@+id/settings_sidebar_container"
+                android:layout_width="@dimen/settings_sidebar_width"
+                android:layout_height="match_parent"
+                android:background="@color/settings_sidebar"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="18dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="14dp">
+
+                <FrameLayout
+                    android:id="@+id/settings_nav_stage"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <!-- Sliding dark-glass selection indicator (fades to alpha=0 on TV when focused on active tab) -->
+                    <View
+                        android:id="@+id/settings_nav_pill"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/settings_category_height"
+                        android:background="@drawable/bg_settings_selected_glass" />
+
+                    <LinearLayout
+                        android:id="@+id/settings_categories"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-                            android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingLeft="18dp" android:paddingRight="18dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-                                android:layout_weight="1" android:text="节目源"
-                                android:textColor="@color/settings_label" android:textSize="16sp" />
-                            <TextView android:id="@+id/tv_network_source_value"
-                                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:gravity="end" android:text="尚未选择节目源"
-                                android:textColor="@color/settings_secondary_label" android:textSize="16sp" />
-                        </LinearLayout>
-                        <View android:layout_width="match_parent" android:layout_height="1dp"
-                            android:background="@color/settings_separator" />
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-                            android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingLeft="18dp" android:paddingRight="18dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-                                android:layout_weight="1" android:text="连接方式"
-                                android:textColor="@color/settings_label" android:textSize="16sp" />
-                            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_stream_mode"
-                                style="@style/Widget.BjUnicomIptv.SettingsValueButton" android:text="路由器代理" />
-                        </LinearLayout>
+
+                        <!-- Tab 0: 网络连接 -->
+                        <com.kankan.iptv.ui.SettingsRowLayout
+                            android:id="@+id/settings_tab_network"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/settings_category_height"
+                            android:layout_marginBottom="6dp"
+                            android:background="@drawable/bg_settings_category"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp">
+                            <ImageView
+                                android:id="@+id/ic_tab_network"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_settings_wifi"
+                                android:tint="@color/settings_link" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="11dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/tv_tab_network_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:text="网络连接"
+                                    android:textColor="@color/settings_category_text"
+                                    android:textSize="@dimen/settings_category_text_size" />
+                                <TextView
+                                    android:id="@+id/tv_tab_network_sub"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="节目源连通性、接入方式与转发地址"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="12.5sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                            <View
+                                android:id="@+id/dot_tab_network"
+                                android:layout_width="7dp"
+                                android:layout_height="7dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_settings_dirty_dot"
+                                android:visibility="invisible" />
+                            <ImageView
+                                android:id="@+id/chev_tab_network"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_flat_chevron_right"
+                                android:tint="@color/settings_tertiary_label"
+                                android:visibility="gone" />
+                        </com.kankan.iptv.ui.SettingsRowLayout>
+
+                        <!-- Tab 1: 画面与播放 -->
+                        <com.kankan.iptv.ui.SettingsRowLayout
+                            android:id="@+id/settings_tab_playback"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/settings_category_height"
+                            android:layout_marginBottom="6dp"
+                            android:background="@drawable/bg_settings_category"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp">
+                            <ImageView
+                                android:id="@+id/ic_tab_playback"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_settings_play"
+                                android:tint="@color/settings_secondary_label" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="11dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/tv_tab_playback_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:text="画面与播放"
+                                    android:textColor="@color/settings_category_text"
+                                    android:textSize="@dimen/settings_category_text_size" />
+                                <TextView
+                                    android:id="@+id/tv_tab_playback_sub"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="播放引擎、高清与 4K 硬解及排障"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="12.5sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                            <View
+                                android:id="@+id/dot_tab_playback"
+                                android:layout_width="7dp"
+                                android:layout_height="7dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_settings_dirty_dot"
+                                android:visibility="invisible" />
+                            <ImageView
+                                android:id="@+id/chev_tab_playback"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_flat_chevron_right"
+                                android:tint="@color/settings_tertiary_label"
+                                android:visibility="gone" />
+                        </com.kankan.iptv.ui.SettingsRowLayout>
+
+                        <!-- Tab 2: 频道管理 -->
+                        <com.kankan.iptv.ui.SettingsRowLayout
+                            android:id="@+id/settings_tab_channels"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/settings_category_height"
+                            android:background="@drawable/bg_settings_category"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp">
+                            <ImageView
+                                android:id="@+id/ic_tab_channels"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_settings_list"
+                                android:tint="@color/settings_secondary_label" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="11dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/tv_tab_channels_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:text="频道管理"
+                                    android:textColor="@color/settings_category_text"
+                                    android:textSize="@dimen/settings_category_text_size" />
+                                <TextView
+                                    android:id="@+id/tv_tab_channels_sub"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="地区运营商列表、自定义源与导出"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="12.5sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                            <View
+                                android:id="@+id/dot_tab_channels"
+                                android:layout_width="7dp"
+                                android:layout_height="7dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_settings_dirty_dot"
+                                android:visibility="invisible" />
+                            <ImageView
+                                android:id="@+id/chev_tab_channels"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_flat_chevron_right"
+                                android:tint="@color/settings_tertiary_label"
+                                android:visibility="gone" />
+                        </com.kankan.iptv.ui.SettingsRowLayout>
                     </LinearLayout>
+                </FrameLayout>
 
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp" android:gravity="center_vertical"
-                        android:orientation="horizontal">
-                        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_check_network_sources"
-                            style="@style/Widget.BjUnicomIptv.SettingsCheckButton" android:text="检测节目源" />
-                        <TextView android:id="@+id/tv_network_check_source"
-                            android:layout_width="0dp" android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp" android:layout_weight="1"
-                            android:text="按当前设置抽查，不会自动保存"
-                            android:textColor="@color/settings_secondary_label" android:textSize="14sp" />
-                    </LinearLayout>
+                <!-- Sidebar bottom lightweight About & Open-Source Licenses entry -->
+                <LinearLayout
+                    android:id="@+id/settings_sidebar_footer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingTop="10dp">
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="#0EFFFFFF" />
+                    <com.kankan.iptv.ui.SettingsRowLayout
+                        android:id="@+id/btn_settings_licenses"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_settings_category"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="10dp">
+                        <TextView
+                            android:id="@+id/tv_licenses_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:text="关于与开源许可"
+                            android:textColor="@color/settings_tertiary_label"
+                            android:textSize="13.5sp" />
+                        <ImageView
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_flat_chevron_right"
+                            android:tint="@color/settings_tertiary_label" />
+                    </com.kankan.iptv.ui.SettingsRowLayout>
+                </LinearLayout>
+            </LinearLayout>
 
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_network_advanced"
-                        android:layout_width="wrap_content" android:layout_height="48dp"
-                        android:background="@android:color/transparent" android:gravity="center_vertical|start"
-                        android:minHeight="0dp" android:minWidth="0dp" android:padding="0dp"
-                        android:text="IPTV 连接设置（高级）" android:textAllCaps="false"
-                        android:textColor="@color/settings_link" android:textSize="16sp" />
+            <View
+                android:id="@+id/settings_category_divider"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="@color/settings_hairline" />
 
-                    <LinearLayout android:id="@+id/network_advanced_section"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:orientation="vertical" android:visibility="gone">
-                        <RadioGroup android:id="@+id/rg_stream_mode"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:visibility="visible">
-                            <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_stream_udpxy"
-                                style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="路由器代理 · udpxy" />
-                            <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_stream_local_proxy"
-                                style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="内置代理 · 本机组播转 HTTP" />
-                            <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_stream_direct_rtp"
-                                style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="组播直连 · RTP / IGMP" />
-                        </RadioGroup>
-                        <LinearLayout android:id="@+id/proxy_address_group"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
+            <!-- Right Content Area -->
+            <FrameLayout
+                android:id="@+id/settings_content"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <!-- ==================== TAB 1: 网络连接 ==================== -->
+                <ScrollView
+                    android:id="@+id/settings_panel_network"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:fillViewport="true"
+                    android:paddingStart="@dimen/settings_content_padding_h"
+                    android:paddingTop="@dimen/settings_content_padding_top"
+                    android:paddingEnd="@dimen/settings_content_padding_h"
+                    android:paddingBottom="84dp"
+                    android:visibility="visible">
+
+                    <LinearLayout
+                        android:id="@+id/col_network"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsLabel"
+                            android:text="网络连接" />
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsSubtitle"
+                            android:text="配置 IPTV 节目流的接入方式，应用前可随时抽查是否能正常收到画面。" />
+
+                        <!-- Hero Connection Overview & Inline Probe Card -->
+                        <LinearLayout
+                            android:id="@+id/network_probe_hero"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="18dp"
+                            android:background="@drawable/bg_settings_hero_card"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical"
+                            android:paddingStart="18dp"
+                            android:paddingTop="15dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="15dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="42dp"
+                                    android:layout_height="42dp"
+                                    android:background="@drawable/bg_settings_icon_badge">
+                                    <ImageView
+                                        android:layout_width="18dp"
+                                        android:layout_height="18dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_settings_signal"
+                                        android:tint="@color/settings_link" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="14dp"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:id="@+id/tv_network_hero_source"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:singleLine="true"
+                                        android:text="尚未选择节目源"
+                                        android:textColor="@color/settings_label"
+                                        android:textSize="@dimen/settings_item_text_size" />
+                                    <TextView
+                                        android:id="@+id/tv_network_check_source"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:maxLines="2"
+                                        android:text="抽查不会修改已保存配置"
+                                        android:textColor="@color/settings_secondary_label"
+                                        android:textSize="@dimen/settings_hint_text_size" />
+                                </LinearLayout>
+
+                                <androidx.appcompat.widget.AppCompatButton
+                                    android:id="@+id/btn_check_network_sources"
+                                    style="@style/Widget.BjUnicomIptv.SettingsCheckButton"
+                                    android:text="测试连通" />
+                            </LinearLayout>
+
+                            <!-- Inline Probe Status & Result Section -->
+                            <LinearLayout
+                                android:id="@+id/network_probe_result_section"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginBottom="10dp"
+                                    android:background="@color/settings_hairline" />
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+                                        <TextView
+                                            android:id="@+id/tv_probe_headline"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="sans-serif-medium"
+                                            android:textColor="@color/settings_positive_fg"
+                                            android:textSize="14sp" />
+                                        <TextView
+                                            android:id="@+id/tv_probe_summary"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:textColor="@color/settings_secondary_label"
+                                            android:textSize="@dimen/settings_hint_text_size" />
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.AppCompatButton
+                                        android:id="@+id/btn_probe_cancel"
+                                        style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton"
+                                        android:layout_height="34dp"
+                                        android:layout_marginStart="10dp"
+                                        android:text="取消"
+                                        android:textSize="13sp"
+                                        android:visibility="gone" />
+                                    <TextView
+                                        android:id="@+id/btn_probe_details"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="34dp"
+                                        android:layout_marginStart="8dp"
+                                        android:clickable="true"
+                                        android:focusable="true"
+                                        android:gravity="center_vertical"
+                                        android:paddingStart="6dp"
+                                        android:paddingEnd="6dp"
+                                        android:text="详情 ⌄"
+                                        android:textColor="@color/settings_link"
+                                        android:textSize="12.5sp"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_probe_trace"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_settings_input"
+                                    android:fontFamily="monospace"
+                                    android:padding="10dp"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="12sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                            android:layout_marginTop="0dp"
+                            android:text="接入与地址" />
+
+                        <LinearLayout
+                            android:id="@+id/card_network_access"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_group"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
                             android:orientation="vertical">
-                            <EditText android:id="@+id/et_settings_udpxy"
-                                android:layout_width="match_parent" android:layout_height="48dp"
-                                android:background="@drawable/bg_settings_input" android:fontFamily="monospace"
-                                android:hint="192.168.2.1:8012" android:imeOptions="actionDone"
-                                android:inputType="textUri" android:paddingLeft="10dp" android:paddingRight="10dp"
-                                android:singleLine="true" android:textColor="@color/settings_label"
-                                android:textColorHint="@color/settings_secondary_label" android:textSize="16sp" />
-                        </LinearLayout>
-                        <TextView android:id="@+id/tv_stream_mode_hint"
-                            style="@style/Widget.BjUnicomIptv.SettingsHint" />
-                    </LinearLayout>
-                </LinearLayout>
-            </ScrollView>
 
-            <ScrollView android:id="@+id/settings_panel_playback"
-                android:layout_width="match_parent" android:layout_height="match_parent"
-                android:clipToPadding="false" android:fillViewport="true"
-                android:padding="26dp" android:visibility="gone">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsLabel" android:text="播放设置" />
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
-                        android:layout_marginBottom="20dp" android:text="画面、解码与声音" />
-                    <LinearLayout android:id="@+id/ijk_decode_options"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_group" android:clipToOutline="true"
-                        android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-                            android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingLeft="18dp" android:paddingRight="18dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-                                android:layout_weight="1" android:text="播放内核"
-                                android:textColor="@color/settings_label" android:textSize="16sp" />
-                            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_player_core"
-                                style="@style/Widget.BjUnicomIptv.SettingsValueButton" android:text="IjkMediaPlayer" />
-                        </LinearLayout>
-                        <View android:layout_width="match_parent" android:layout_height="1dp"
-                            android:background="@color/settings_separator" />
-                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_mediacodec"
-                            style="@style/Widget.BjUnicomIptv.SettingsCheck" android:text="H.264 硬件解码" />
-                        <View android:layout_width="match_parent" android:layout_height="1dp"
-                            android:background="@color/settings_separator" />
-                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_hevc"
-                            style="@style/Widget.BjUnicomIptv.SettingsCheck" android:text="HEVC / H.265 解码" />
-                    </LinearLayout>
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
-                        android:layout_marginTop="12dp" android:text="更改仅暂存，保存并应用后生效。" />
-                    <RadioGroup android:id="@+id/rg_player_core"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:visibility="gone">
-                        <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_core_ijk"
-                            style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="IjkMediaPlayer · 默认" />
-                        <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_core_exo"
-                            style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="UTVPlayer · 基于 ExoPlayer" />
-                        <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/rb_core_android"
-                            style="@style/Widget.BjUnicomIptv.SettingsChoice" android:text="AndroidMediaPlayer" />
-                    </RadioGroup>
-                    <TextView android:id="@+id/tv_decoder_options_hint"
-                        style="@style/Widget.BjUnicomIptv.SettingsHint" android:visibility="gone" />
-                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_opensles"
-                        style="@style/Widget.BjUnicomIptv.SettingsCheck"
-                        android:text="OpenSL ES 音频输出" android:visibility="gone" />
-                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_textureview"
-                        style="@style/Widget.BjUnicomIptv.SettingsCheck"
-                        android:text="使用 TextureView 渲染" android:visibility="gone" />
-                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_auto_start"
-                        style="@style/Widget.BjUnicomIptv.SettingsCheck" android:text="开机自动启动" />
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
-                        android:text="默认关闭；需系统允许应用在开机后启动。" />
-                </LinearLayout>
-            </ScrollView>
+                            <!-- Row 1: 当前节目源 (clickable whole row) -->
+                            <LinearLayout
+                                android:id="@+id/row_network_source"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="当前节目源" />
+                                    <TextView
+                                        android:id="@+id/tv_network_source_desc"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="点击可更换地区或运营商" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_network_source_value"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxWidth="220dp"
+                                    android:singleLine="true"
+                                    android:text="尚未选择节目源"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="@dimen/settings_value_text_size" />
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="6dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
 
-            <ScrollView android:id="@+id/settings_panel_channels"
-                android:layout_width="match_parent" android:layout_height="match_parent"
-                android:clipToPadding="false" android:fillViewport="true"
-                android:padding="26dp" android:visibility="gone">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsLabel" android:text="频道管理" />
-                    <TextView style="@style/Widget.BjUnicomIptv.SettingsHint"
-                        android:layout_marginBottom="20dp" android:text="节目来源与频道范围" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_group" android:clipToOutline="true"
-                        android:orientation="vertical">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-                            android:gravity="center_vertical" android:orientation="horizontal"
-                            android:paddingLeft="18dp" android:paddingRight="18dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-                                android:layout_weight="1" android:text="节目源"
-                                android:textColor="@color/settings_label" android:textSize="16sp" />
-                            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_source"
-                                style="@style/Widget.BjUnicomIptv.SettingsValueButton"
-                                android:maxWidth="320dp" android:text="请选择节目源  ›" />
+                            <View
+                                android:id="@+id/hairline_net_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <!-- Row 2: 组播接入方式 (clickable whole row) -->
+                            <LinearLayout
+                                android:id="@+id/btn_settings_stream_mode"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                            android:text="组播接入方式" />
+                                        <TextView
+                                            android:id="@+id/chip_access_mode"
+                                            style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                            android:text="udpxy" />
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_stream_mode_hint"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="由路由器或软路由把 IPTV 组播转为 HTTP，手机、平板及无线电视盒子观看最稳定。" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_stream_mode_value"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:singleLine="true"
+                                    android:text="路由器转发"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="@dimen/settings_value_text_size" />
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="6dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <!-- Conditional Inline UDPXY Address Box -->
+                            <LinearLayout
+                                android:id="@+id/proxy_address_group"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="#26000000"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:orientation="vertical"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="14dp">
+                                <View
+                                    android:id="@+id/hairline_net_2"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginBottom="12dp"
+                                    android:background="@color/settings_hairline" />
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginBottom="8dp"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:text="路由器转发地址"
+                                        android:textColor="@color/settings_label"
+                                        android:textSize="14sp" />
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="格式：IP:端口"
+                                        android:textColor="@color/settings_tertiary_label"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                                <LinearLayout
+                                    android:id="@+id/udpxy_input_wrap"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_settings_input"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="12dp"
+                                    android:paddingEnd="6dp">
+                                    <EditText
+                                        android:id="@+id/et_settings_udpxy"
+                                        android:layout_width="0dp"
+                                        android:layout_height="46dp"
+                                        android:layout_weight="1"
+                                        android:background="@android:color/transparent"
+                                        android:fontFamily="monospace"
+                                        android:hint="192.168.2.1:8012"
+                                        android:imeOptions="actionDone"
+                                        android:inputType="textUri"
+                                        android:singleLine="true"
+                                        android:textColor="@color/settings_label"
+                                        android:textColorHint="@color/settings_tertiary_label"
+                                        android:textSize="15.5sp" />
+                                    <TextView
+                                        android:id="@+id/btn_fill_udpxy_example"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="36dp"
+                                        android:clickable="true"
+                                        android:focusable="true"
+                                        android:gravity="center"
+                                        android:paddingStart="10dp"
+                                        android:paddingEnd="10dp"
+                                        android:text="填入示例"
+                                        android:textColor="@color/settings_link"
+                                        android:textSize="12.5sp" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_udpxy_hint"
+                                    style="@style/Widget.BjUnicomIptv.SettingsHint"
+                                    android:layout_marginTop="7dp"
+                                    android:text="仅转发组播（RTP / UDP）频道；HTTP 与 HLS 频道自动按原地址播放。" />
+                            </LinearLayout>
                         </LinearLayout>
-                        <View android:layout_width="match_parent" android:layout_height="1dp"
-                            android:background="@color/settings_separator" />
-                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/cb_settings_all_channels"
+
+                        <!-- Hidden state-backing legacy controls for 100% contract compatibility -->
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_network_advanced"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
+                        <LinearLayout
+                            android:id="@+id/network_advanced_section"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone">
+                            <RadioGroup
+                                android:id="@+id/rg_stream_mode"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+                                <androidx.appcompat.widget.AppCompatRadioButton
+                                    android:id="@+id/rb_stream_udpxy"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" />
+                                <androidx.appcompat.widget.AppCompatRadioButton
+                                    android:id="@+id/rb_stream_local_proxy"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" />
+                                <androidx.appcompat.widget.AppCompatRadioButton
+                                    android:id="@+id/rb_stream_direct_rtp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" />
+                            </RadioGroup>
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+
+                <!-- ==================== TAB 2: 画面与播放 ==================== -->
+                <ScrollView
+                    android:id="@+id/settings_panel_playback"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:fillViewport="true"
+                    android:paddingStart="@dimen/settings_content_padding_h"
+                    android:paddingTop="@dimen/settings_content_padding_top"
+                    android:paddingEnd="@dimen/settings_content_padding_h"
+                    android:paddingBottom="84dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/col_playback"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsLabel"
+                            android:text="画面与播放" />
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsSubtitle"
+                            android:text="日常保持默认即可；如遇黑屏、花屏、4K 卡顿或有画无声，可在此逐项排查。" />
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                            android:layout_marginTop="0dp"
+                            android:text="播放引擎与硬件加速" />
+
+                        <LinearLayout
+                            android:id="@+id/ijk_decode_options"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_group"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical">
+
+                            <!-- Row 1: 播放引擎 -->
+                            <LinearLayout
+                                android:id="@+id/btn_settings_player_core"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                            android:text="播放引擎" />
+                                        <TextView
+                                            android:id="@+id/chip_core_badge"
+                                            style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                            android:background="@drawable/bg_settings_chip_green"
+                                            android:text="推荐"
+                                            android:textColor="@color/settings_positive_fg" />
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_core_desc"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="兼容绝大多数运营商直播流与 4K 频道，支持全部硬件解码与音频微调。" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_player_core_value"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:singleLine="true"
+                                    android:text="默认兼容引擎"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="@dimen/settings_value_text_size" />
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="6dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_pb_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <!-- Row 2: 高清硬件解码 H.264 -->
+                            <LinearLayout
+                                android:id="@+id/row_h264"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="14dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                            android:text="高清硬件解码" />
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                            android:text="H.264" />
+                                    </LinearLayout>
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="常规 1080p 直播更省电流畅；若出现花屏或绿屏可关闭改用软解。" />
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat
+                                    android:id="@+id/cb_settings_mediacodec"
+                                    style="@style/Widget.BjUnicomIptv.SettingsCheck"
+                                    android:contentDescription="高清硬件解码 H.264" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_pb_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <!-- Row 3: 4K 超清硬件解码 HEVC -->
+                            <LinearLayout
+                                android:id="@+id/row_hevc"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="14dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                            android:text="4K 超清硬件解码" />
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                            android:text="H.265 / HEVC" />
+                                    </LinearLayout>
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="观看 4K 频道建议开启；若老旧设备播 4K 黑屏可关闭。" />
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat
+                                    android:id="@+id/cb_settings_hevc"
+                                    style="@style/Widget.BjUnicomIptv.SettingsCheck"
+                                    android:contentDescription="4K 超清硬件解码 H.265" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Always-visible decoder explanation (never GONE) -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginEnd="12dp"
+                            android:gravity="top"
+                            android:orientation="horizontal">
+                            <ImageView
+                                android:id="@+id/ic_decoder_hint"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:layout_marginTop="3dp"
+                                android:layout_marginEnd="7dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_settings_info"
+                                android:tint="@color/settings_secondary_label" />
+                            <TextView
+                                android:id="@+id/tv_decoder_options_hint"
+                                style="@style/Widget.BjUnicomIptv.SettingsHint"
+                                android:layout_marginTop="0dp"
+                                android:text="默认兼容引擎支持完整硬件加速与低延迟音频控制。" />
+                        </LinearLayout>
+
+                        <!-- Expandable Advanced Troubleshooting Group -->
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                            android:text="进阶排障" />
+
+                        <LinearLayout
+                            android:id="@+id/card_playback_adv"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_group"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/row_playback_advanced"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="画面渲染与音频通道" />
+                                    <TextView
+                                        android:id="@+id/tv_playback_adv_summary"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="当前：性能优先（SurfaceView）· 低延迟音频已关" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_playback_adv_action"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="展开"
+                                    android:textColor="@color/settings_link"
+                                    android:textSize="@dimen/settings_value_text_size" />
+                                <ImageView
+                                    android:id="@+id/ic_playback_adv_chevron"
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="4dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_settings_chevron_down"
+                                    android:tint="@color/settings_link" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/playback_advanced_section"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <View
+                                    android:id="@+id/hairline_pb_adv_1"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginStart="@dimen/settings_row_padding_h"
+                                    android:background="@color/settings_hairline" />
+
+                                <LinearLayout
+                                    android:id="@+id/row_render_view"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_settings_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="@dimen/settings_row_min_height"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="@dimen/settings_row_padding_h"
+                                    android:paddingTop="12dp"
+                                    android:paddingEnd="@dimen/settings_row_padding_h"
+                                    android:paddingBottom="12dp">
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginEnd="12dp"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+                                        <LinearLayout
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="center_vertical"
+                                            android:orientation="horizontal">
+                                            <TextView
+                                                style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                                android:text="画面渲染方式" />
+                                            <TextView
+                                                android:id="@+id/chip_render_tech"
+                                                style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                                android:text="SurfaceView" />
+                                        </LinearLayout>
+                                        <TextView
+                                            android:id="@+id/tv_render_desc"
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                            android:text="独立硬件视频图层，流畅且省电，4K 直播与电视盒子首选。" />
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_render_value"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:singleLine="true"
+                                        android:text="性能优先"
+                                        android:textColor="@color/settings_secondary_label"
+                                        android:textSize="@dimen/settings_value_text_size" />
+                                    <ImageView
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
+                                        android:layout_marginStart="6dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_flat_chevron_right"
+                                        android:tint="@color/settings_secondary_label" />
+                                </LinearLayout>
+
+                                <View
+                                    android:id="@+id/hairline_pb_adv_2"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginStart="@dimen/settings_row_padding_h"
+                                    android:background="@color/settings_hairline" />
+
+                                <LinearLayout
+                                    android:id="@+id/row_opensles"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_settings_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="@dimen/settings_row_min_height"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="@dimen/settings_row_padding_h"
+                                    android:paddingTop="12dp"
+                                    android:paddingEnd="@dimen/settings_row_padding_h"
+                                    android:paddingBottom="12dp">
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginEnd="14dp"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+                                        <LinearLayout
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="center_vertical"
+                                            android:orientation="horizontal">
+                                            <TextView
+                                                style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                                android:text="低延迟音频输出" />
+                                            <TextView
+                                                style="@style/Widget.BjUnicomIptv.SettingsChip"
+                                                android:text="OpenSL ES" />
+                                        </LinearLayout>
+                                        <TextView
+                                            android:id="@+id/tv_opensles_desc"
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                            android:text="仅在部分电视盒子出现音画不同步或爆音时尝试开启。" />
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat
+                                        android:id="@+id/cb_settings_opensles"
+                                        style="@style/Widget.BjUnicomIptv.SettingsCheck"
+                                        android:contentDescription="低延迟音频输出 OpenSL ES" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- TV-only Auto Start Group (hidden on Pad and Phone) -->
+                        <LinearLayout
+                            android:id="@+id/group_tv_autostart"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical">
+                            <TextView
+                                style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                                android:text="电视启动" />
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_group"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:orientation="vertical">
+                                <LinearLayout
+                                    android:id="@+id/row_auto_start"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_settings_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="@dimen/settings_row_min_height"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="@dimen/settings_row_padding_h"
+                                    android:paddingTop="12dp"
+                                    android:paddingEnd="@dimen/settings_row_padding_h"
+                                    android:paddingBottom="12dp">
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginEnd="14dp"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                            android:text="开机自动打开看看电视" />
+                                        <TextView
+                                            style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                            android:text="电视或盒子通电开机后自动进入直播；Android 10 及以上系统需授权悬浮窗权限。" />
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat
+                                        android:id="@+id/cb_settings_auto_start"
+                                        style="@style/Widget.BjUnicomIptv.SettingsCheck"
+                                        android:contentDescription="开机自动打开看看电视" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Hidden compatibility state controls -->
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/cb_settings_textureview"
                             style="@style/Widget.BjUnicomIptv.SettingsCheck"
-                            android:text="包含标清及历史频道" />
+                            android:visibility="gone" />
+                        <RadioGroup
+                            android:id="@+id/rg_player_core"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone">
+                            <androidx.appcompat.widget.AppCompatRadioButton
+                                android:id="@+id/rb_core_ijk"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                            <androidx.appcompat.widget.AppCompatRadioButton
+                                android:id="@+id/rb_core_exo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                            <androidx.appcompat.widget.AppCompatRadioButton
+                                android:id="@+id/rb_core_android"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </RadioGroup>
                     </LinearLayout>
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="节目数量不代表可播放数量。修改后请重新检测。"
-                        android:textColor="@color/settings_secondary_label" android:textSize="14sp" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_share"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction" android:text="分享当前频道列表" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_shared_sources"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction" android:text="浏览共享频道列表" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_licenses"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction"
-                        android:layout_marginTop="12dp" android:text="开源许可" />
-                    <TextView android:id="@+id/tv_settings_source_summary"
-                        style="@style/Widget.BjUnicomIptv.SettingsHint" android:visibility="gone" />
-                    <TextView android:id="@+id/tv_settings_channel_range_hint"
-                        style="@style/Widget.BjUnicomIptv.SettingsHint" android:visibility="gone" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_import_m3u"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction"
-                        android:text="导入 M3U" android:visibility="gone" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_scan"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction"
-                        android:text="扫描频道" android:visibility="gone" />
-                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_export"
-                        style="@style/Widget.BjUnicomIptv.SettingsAction"
-                        android:text="导出当前频道列表" android:visibility="gone" />
-                </LinearLayout>
-            </ScrollView>
-        </FrameLayout>
+                </ScrollView>
+
+                <!-- ==================== TAB 3: 频道管理 ==================== -->
+                <ScrollView
+                    android:id="@+id/settings_panel_channels"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:fillViewport="true"
+                    android:paddingStart="@dimen/settings_content_padding_h"
+                    android:paddingTop="@dimen/settings_content_padding_top"
+                    android:paddingEnd="@dimen/settings_content_padding_h"
+                    android:paddingBottom="84dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/col_channels"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsLabel"
+                            android:text="频道管理" />
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsSubtitle"
+                            android:text="选择家中宽带对应的地区节目源，或导入、共享与备份频道列表。" />
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                            android:layout_marginTop="0dp"
+                            android:text="节目源与范围" />
+
+                        <LinearLayout
+                            android:id="@+id/card_channels_source"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_group"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_source"
+                                android:descendantFocusability="blocksDescendants"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="地区与运营商节目源" />
+                                    <TextView
+                                        android:id="@+id/tv_settings_source_summary"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="保存并应用后刷新主频道表" />
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_channels_source_value"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxWidth="220dp"
+                                    android:singleLine="true"
+                                    android:text="请选择节目源"
+                                    android:textColor="@color/settings_secondary_label"
+                                    android:textSize="@dimen/settings_value_text_size" />
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="6dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_ch_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <LinearLayout
+                                android:id="@+id/row_all_channels"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="14dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="显示标清及历史频道" />
+                                    <TextView
+                                        android:id="@+id/tv_settings_channel_range_hint"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="关闭时仅显示高清精选台；开启后补充标清及历史备用频道。" />
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat
+                                    android:id="@+id/cb_settings_all_channels"
+                                    style="@style/Widget.BjUnicomIptv.SettingsCheck"
+                                    android:contentDescription="显示标清及历史频道" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginEnd="12dp"
+                            android:gravity="top"
+                            android:orientation="horizontal">
+                            <ImageView
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:layout_marginTop="3dp"
+                                android:layout_marginEnd="7dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_settings_info"
+                                android:tint="@color/settings_secondary_label" />
+                            <TextView
+                                style="@style/Widget.BjUnicomIptv.SettingsHint"
+                                android:layout_marginTop="0dp"
+                                android:text="频道数量不代表全部可播；更换节目源后，可在「网络连接」一键测试连通性。" />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Widget.BjUnicomIptv.SettingsEyebrow"
+                            android:text="自定义与备份" />
+
+                        <LinearLayout
+                            android:id="@+id/card_channels_custom"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_group"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_import_m3u"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:id="@+id/tv_m3u_title"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="导入自定义 M3U 列表" />
+                                    <TextView
+                                        android:id="@+id/tv_m3u_desc"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="选择本地文件或粘贴文本，格式校验通过后暂存" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_ch_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_shared_sources"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="共享频道列表" />
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="浏览同城共享源，选择后暂存为草稿" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_ch_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_share"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="分享当前频道列表" />
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="将当前已验证可用的列表分享给同城用户" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_ch_4"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_export"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="导出当前已生效列表" />
+                                    <TextView
+                                        android:id="@+id/tv_export_desc"
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="导出正在使用的频道清单（不含未保存修改）" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/hairline_ch_5"
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/settings_row_padding_h"
+                                android:background="@color/settings_hairline" />
+
+                            <LinearLayout
+                                android:id="@+id/btn_settings_scan"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_settings_row"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/settings_row_min_height"
+                                android:orientation="horizontal"
+                                android:paddingStart="@dimen/settings_row_padding_h"
+                                android:paddingTop="12dp"
+                                android:paddingEnd="@dimen/settings_row_padding_h"
+                                android:paddingBottom="12dp">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowTitle"
+                                        android:text="扫描组播频道" />
+                                    <TextView
+                                        style="@style/Widget.BjUnicomIptv.SettingsRowDesc"
+                                        android:text="动态探测当前局域网内的可用组播地址" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_flat_chevron_right"
+                                    android:tint="@color/settings_secondary_label" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- TV-only minimal remote keycap legend -->
+        <LinearLayout
+            android:id="@+id/settings_tv_legend"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="@color/settings_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/tv_legend_left"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:text="↑ ↓ 移动焦点    OK 切换或选择    ← 返回分类"
+                android:textColor="@color/settings_secondary_label"
+                android:textSize="13.5sp" />
+            <TextView
+                android:id="@+id/tv_legend_right"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:text="按返回键回到播放画面"
+                android:textColor="@color/settings_tertiary_label"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="@color/settings_separator" />
-    <LinearLayout android:id="@+id/settings_footer"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@drawable/bg_settings_toolbar" android:gravity="center_vertical|end"
-        android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="16dp" android:paddingBottom="16dp">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="修改后统一应用"
-            android:textColor="@color/settings_secondary_label" android:textSize="13sp" />
-        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_cancel"
-            style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton" android:text="取消" />
-        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_settings_save"
+    <!-- Shell-level quiet floating pending-changes Dock Bar (hidden when clean; accessible across Pad split views) -->
+    <LinearLayout
+        android:id="@+id/settings_dock_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="248dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="18dp"
+        android:background="@drawable/bg_settings_dock"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/btn_dock_diff"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <View
+                android:id="@+id/dock_dot"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_settings_dirty_dot" />
+            <TextView
+                android:id="@+id/tv_dock_summary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:text="已暂存 1 项修改"
+                android:textColor="@color/settings_label"
+                android:textSize="13.5sp" />
+            <TextView
+                android:id="@+id/tv_dock_detail_link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:singleLine="true"
+                android:text="查看明细"
+                android:textColor="@color/settings_secondary_label"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_dock_discard"
+            style="@style/Widget.BjUnicomIptv.SettingsSecondaryButton"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:text="还原" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_settings_save"
             style="@style/Widget.BjUnicomIptv.PrimaryButton"
-            android:layout_width="142dp" android:layout_height="48dp" android:layout_marginStart="12dp"
-            android:background="@drawable/bg_settings_save" android:minHeight="0dp" android:minWidth="0dp"
-            android:text="保存并应用" android:textColor="@color/settings_save_text" android:textSize="16sp" />
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_settings_save"
+            android:minWidth="116dp"
+            android:minHeight="0dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="保存并应用"
+            android:textColor="@color/settings_save_text"
+            android:textSize="14sp" />
     </LinearLayout>
-</LinearLayout>
+
+    <!-- Shell-level Floating Diff Popover Card -->
+    <LinearLayout
+        android:id="@+id/settings_diff_card"
+        android:layout_width="340dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="78dp"
+        android:background="@drawable/bg_settings_sheet"
+        android:elevation="18dp"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/tv_diff_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="待应用修改"
+                android:textColor="@color/settings_label"
+                android:textSize="13.5sp" />
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/btn_diff_close"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="关闭修改明细"
+                android:src="@drawable/ic_settings_close"
+                android:tint="@color/settings_secondary_label" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/settings_diff_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</FrameLayout>
