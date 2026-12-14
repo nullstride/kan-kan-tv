@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>看看电视 · 设置页 Apple Liquid Glass 高保真交互原型</title>
+  <style>
+    /* =========================================================================
+       KANKANTV 设置页高保真设计规范（纯原生零外部依赖离线版）
+       - 严格保留项目原有深色中性材质色板（settings_colors.xml），仅提升光学间距、
+         排版字阶、内缩分隔线、静默状态克制感与物理微交互手感。
+       - 页面可直接通过本地浏览器离线打开，不依赖任何外部 CDN 或预览宿主变量。
+       ========================================================================= */
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #07080B;
+      color: #F5F5F7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .kk-page-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kk-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kk-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
+      background: #141519;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .kk-seg-btn {
+      padding: 6px 14px;
+      border-radius: 12px;
+      border: 0;
+      background: transparent;
+      color: #9A9AA3;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .kk-seg-btn:hover { color: #F5F5F7; }
+    .kk-seg-btn[aria-selected="true"] {
+      background: #F5F5F7;
+      color: #16181D;
+    }
+
+    .kk-tool-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kk-tool-btn {
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: #141519;
+      color: #A1A1AA;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+    .kk-tool-btn:hover {
+      color: #F5F5F7;
+      border-color: rgba(255, 255, 255, 0.18);
+      background: #1C1D22;
+    }
+
+    .kk-studio {
+      --bg-canvas: #111113;
+      --bg-sidebar: #1B1B1E;
+      --bg-bar: #1F1F22;
+      --bg-group: #1C1C1E;
+      --bg-group-hover: #242427;
+      --bg-raised: #2C2C2E;
+      --bg-raised-hover: #363639;
+      --bg-selection: #353538;
+      --bg-input: #141416;
+      --border-shell: rgba(255, 255, 255, 0.14);
+      --border-group: rgba(255, 255, 255, 0.065);
+      --border-hairline: rgba(255, 255, 255, 0.085);
+      --border-input: #48484E;
+      --text-primary: #F5F5F7;
+      --text-secondary: #A1A1AA;
+      --text-tertiary: #7C7C85;
+      --accent-blue: #80B8FF;
+      --accent-blue-soft: rgba(128, 184, 255, 0.14);
+      --accent-green: #30D158;
+      --accent-green-soft: rgba(48, 209, 88, 0.15);
+      --accent-green-fg: #8CE9A3;
+      --accent-amber: #FFD60A;
+      --accent-amber-soft: rgba(255, 214, 10, 0.13);
+      --accent-red: #FF6961;
+      --accent-red-soft: rgba(255, 105, 97, 0.14);
+      --action-bg: #F5F5F7;
+      --action-fg: #1D1D1F;
+      --disabled-bg: #2A2A2E;
+      --disabled-fg: #76767F;
+
+      --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.32, 1.28, 0.58, 1);
+
+      color-scheme: dark;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .kk-studio * { box-sizing: border-box; }
+
+    /* 沉静影院级展示舞台（模拟电视/平板设置浮层背后的柔和播控微光） */
+    .kk-viewport-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 26px;
+      padding: 30px 20px 26px;
+      background:
+        radial-gradient(ellipse 68% 58% at 18% 18%, rgba(56, 98, 152, 0.20), transparent 62%),
+        radial-gradient(ellipse 60% 55% at 84% 82%, rgba(42, 72, 114, 0.16), transparent 64%),
+        linear-gradient(160deg, #090A0D 0%, #0D0F14 54%, #08090C 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      min-height: 690px;
+      transition: min-height 260ms var(--ease-fluid);
+    }
+
+    .kk-studio[data-device="phone"] .kk-viewport-stage {
+      min-height: 486px;
+    }
+
+    /* 硬件机身与设置窗体 */
+    .kk-shell {
+      position: relative;
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-shell);
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 32px 84px rgba(0, 0, 0, 0.64),
+        0 8px 24px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      transition:
+        max-width 320ms var(--ease-fluid),
+        height 320ms var(--ease-fluid),
+        border-radius 260ms var(--ease-fluid);
+    }
+
+    /* 三端真实人体工学比例 */
+    .kk-shell[data-device="tv"]        { max-width: 1060px; height: 660px; border-radius: 26px; }
+    .kk-shell[data-device="pad"]       { max-width: 900px;  height: 610px; border-radius: 26px; }
+    .kk-shell[data-device="pad-split"] { max-width: 448px;  height: 626px; border-radius: 24px; }
+    .kk-shell[data-device="phone"]     { max-width: 852px;  height: 394px; border-radius: 36px; border: 2px solid rgba(255, 255, 255, 0.16); }
+
+    /* 手机横屏真实左侧摄像头挖孔安全区 */
+    .kk-camera-island {
+      display: none;
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #030304;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 0 3px #111113;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .kk-shell[data-device="phone"] .kk-camera-island { display: block; }
+
+    /* =========================================================================
+       顶栏与底栏：克制高光材质，静默态极致干净（无多余“全部已保存”噪音）
+       ========================================================================= */
+    .kk-header {
+      position: relative;
+      z-index: 10;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      padding: 0 24px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 100%), var(--bg-bar);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .kk-shell[data-device="tv"] .kk-header {
+      min-height: 66px;
+      padding: 0 30px;
+    }
+
+    .kk-shell[data-device="phone"] .kk-header {
+      min-height: 52px;
+      padding: 0 18px 0 36px; /* 精准避让左侧挖孔 */
+    }
+
+    .kk-shell[data-device="pad-split"] .kk-header {
+      min-height: 58px;
+      padding: 0 16px;
+    }
+
+    /* 主体区 */
+    .kk-workspace {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       左侧导航栏：呼吸感间距 + 物理阻尼滑块 + 底部轻量开源许可入口
+       ========================================================================= */
+    .kk-sidebar {
+      position: relative;
+      width: 220px;
+      flex: none;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.022), transparent 55%), var(--bg-sidebar);
+      border-right: 1px solid var(--border-hairline);
+      padding: 18px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: transform 260ms var(--ease-fluid), opacity 200ms ease;
+    }
+
+    .kk-shell[data-device="tv"] .kk-sidebar {
+      width: 248px;
+      padding: 22px 16px 18px;
+    }
+
+    .kk-shell[data-device="phone"] .kk-sidebar {
+      width: 184px;
+      padding: 10px 10px 10px 32px;
+    }
+
+    .kk-shell[data-device="pad-split"] .kk-sidebar {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      border-right: 0;
+      padding: 18px 16px;
+      background: var(--bg-canvas);
+      z-index: 3;
+    }
+
+    .kk-shell[data-device="pad-split"][data-split="detail"] .kk-sidebar {
+      transform: translateX(-26%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .kk-nav-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kk-shell[data-device="tv"] .kk-nav-list { gap: 8px; }
+    .kk-shell[data-device="pad-split"] .kk-nav-list { gap: 10px; }
+
+    /* 平滑选中指示胶囊（三端统一克制暗玻璃，稳稳托住“当前分类”，不与焦点抢戏） */
+    .kk-nav-pill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.045));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 10px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 240ms var(--ease-fluid), height 240ms var(--ease-fluid), opacity 140ms ease;
+    }
+    .kk-shell[data-device="tv"] .kk-nav-pill { border-radius: 15px; }
+    .kk-shell[data-device="pad-split"] .kk-nav-pill { display: none; }
+
+    .kk-nav-item {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-align: left;
+      cursor: pointer;
+      outline: none;
+      transition: color 160ms ease, background-color 150ms ease, border-color 160ms ease, box-shadow 180ms var(--ease-fluid), transform 170ms var(--ease-fluid);
+    }
+
+    .kk-shell[data-device="tv"] .kk-nav-item {
+      min-height: 58px;
+      padding: 12px 16px;
+      border-radius: 15px;
+      font-size: 19px;
+      gap: 13px;
+    }
+
+    .kk-shell[data-device="phone"] .kk-nav-item {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      gap: 7px;
+    }
+    .kk-shell[data-device="phone"] .kk-nav-ico svg {
+      width: 16px;
+      height: 16px;
+    }
+    .kk-nav-label {
+      display: block;
+      white-space: nowrap;
+    }
+
+    .kk-shell[data-device="pad-split"] .kk-nav-item {
+      min-height: 68px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--bg-group);
+      border-color: var(--border-group);
+      color: var(--text-primary);
+    }
+
+    /* 补齐 Pad 分屏列表页的暗玻璃选中态，与 TV / Pad 宽屏 / 手机三端完全统一 */
+    .kk-shell[data-device="pad-split"] .kk-nav-item[data-active="true"] {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)), var(--bg-group);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .kk-nav-item[data-active="true"] { color: var(--text-primary); }
+    .kk-nav-item[data-active="true"] .kk-nav-ico { color: var(--accent-blue); }
+
+    .kk-shell:not([data-device="tv"]) .kk-nav-item:hover:not([data-active="true"]) {
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-primary);
+    }
+
+    .kk-nav-sub {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .kk-shell[data-device="pad-split"] .kk-nav-sub { display: block; }
+
+    .kk-nav-chev { display: none; margin-left: auto; color: var(--text-tertiary); }
+    .kk-shell[data-device="pad-split"] .kk-nav-chev { display: inline-flex; }
+
+    .kk-nav-dirty {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      margin-left: auto;
+      opacity: 0;
+      transform: scale(0.4);
+      flex: none;
+      transition: opacity 180ms ease, transform 220ms var(--ease-spring);
+    }
+    .kk-nav-item[data-dirty="true"] .kk-nav-dirty { opacity: 1; transform: scale(1); }
+    .kk-shell[data-device="pad-split"] .kk-nav-dirty { margin-left: 6px; }
+
+    /* 侧栏底部轻量关于与许可 */
+    .kk-sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.055);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kk-sidebar-link {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 0;
+      background: transparent;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      outline: none;
+      transition: color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-fluid);
+    }
+    .kk-shell[data-device="tv"] .kk-sidebar-link { min-height: 48px; font-size: 15.5px; padding: 10px 14px; }
+    .kk-shell[data-device="phone"] .kk-sidebar-link { min-height: 36px; font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
+    .kk-shell:not([data-device="tv"]) .kk-sidebar-link:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+
+    /* =========================================================================
+       右侧正文滚动区：居中舒适阅读宽度，彻底杜绝“超宽拉长表单”
+       ========================================================================= */
+    .kk-main-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+
+    .kk-shell[data-device="pad-split"] .kk-main-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      transform: translateX(100%);
+      transition: transform 270ms var(--ease-fluid);
+    }
+    .kk-shell[data-device="pad-split"][data-split="detail"] .kk-main-wrap {
+      transform: translateX(0);
+    }
+
+    .kk-main {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 26px 32px 86px;
+      scroll-behavior: smooth;
+    }
+
+    .kk-shell[data-device="tv"] .kk-main { padding: 22px 34px 76px; }
+    .kk-shell[data-device="phone"] .kk-main { padding: 14px 20px 28px; }
+    .kk-shell[data-device="pad-split"] .kk-main { padding: 18px 18px 86px; }
+
+    .kk-content-col {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .kk-stage-enter {
+      animation: kkContentEnter 200ms var(--ease-fluid) both;
+    }
+    @keyframes kkContentEnter {
+      from { opacity: 0; transform: translateY(var(--slide-y, 8px)); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 页头排版 */
+    .kk-page-title {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: var(--text-primary);
+      margin: 0;
+    }
+    .kk-shell[data-device="tv"] .kk-page-title { font-size: 28px; }
+    .kk-shell[data-device="phone"] .kk-page-title { font-size: 19px; }
+
+    .kk-page-sub {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin: 6px 0 22px;
+    }
+    .kk-shell[data-device="tv"] .kk-page-sub { font-size: 16px; margin: 5px 0 18px; }
+    .kk-shell[data-device="phone"] .kk-page-sub { font-size: 13px; margin: 3px 0 14px; }
+
+    .kk-eyebrow {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      margin: 22px 0 9px 14px;
+    }
+    .kk-shell[data-device="tv"] .kk-eyebrow { font-size: 14.5px; margin: 20px 0 9px 16px; }
+    .kk-shell[data-device="phone"] .kk-eyebrow { margin: 14px 0 6px 10px; }
+    .kk-eyebrow-first { margin-top: 0 !important; }
+
+    /* =========================================================================
+       核心状态卡（网络连接首屏 Hero 卡片）与精雕分组卡片
+       ========================================================================= */
+    .kk-card {
+      background: var(--bg-group);
+      border-radius: 18px;
+      border: 1px solid var(--border-group);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      overflow: hidden;
+    }
+    .kk-shell[data-device="tv"] .kk-card {
+      border-radius: 20px;
+      overflow: visible; /* 确保 TV 焦点抬升绝不被圆角裁切 */
+    }
+    .kk-shell[data-device="tv"] .kk-card > .kk-row:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+    .kk-shell[data-device="tv"] .kk-card > .kk-row:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+
+    /* 实时连通概览 Hero 卡 */
+    .kk-hero-card {
+      background: linear-gradient(135deg, rgba(128, 184, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 48%, transparent 100%), var(--bg-group);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      transition: border-color 220ms ease;
+    }
+    .kk-shell[data-device="phone"] .kk-hero-card { padding: 13px 16px; margin-bottom: 14px; border-radius: 16px; }
+    .kk-shell[data-device="tv"] .kk-hero-card { padding: 16px 20px; margin-bottom: 18px; }
+    .kk-hero-card[data-tone="ok"] { border-color: rgba(48, 209, 88, 0.28); }
+    .kk-hero-card[data-tone="stale"] { border-color: rgba(255, 214, 10, 0.30); }
+    .kk-hero-card[data-tone="err"] { border-color: rgba(255, 105, 97, 0.34); }
+
+    /* 精雕设置行 + Apple 风格内缩细分隔线 */
+    .kk-row {
+      position: relative;
+      width: 100%;
+      min-height: 64px;
+      padding: 14px 20px;
+      background: transparent;
+      border: 0;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      text-align: left;
+      outline: none;
+      transition: background-color 140ms ease, border-color 160ms ease, box-shadow 180ms var(--ease-fluid), opacity 180ms ease, transform 170ms var(--ease-fluid), color 150ms ease;
+    }
+
+    .kk-row + .kk-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20px;
+      right: 0;
+      height: 1px;
+      background: var(--border-hairline);
+      pointer-events: none;
+    }
+
+    .kk-shell[data-device="tv"] .kk-row { min-height: 66px; padding: 13px 22px; }
+    .kk-shell[data-device="tv"] .kk-row + .kk-row::before { left: 22px; }
+    .kk-shell[data-device="phone"] .kk-row { min-height: 54px; padding: 11px 16px; }
+    .kk-shell[data-device="phone"] .kk-row + .kk-row::before { left: 16px; }
+
+    .kk-row[data-interactive="true"] { cursor: pointer; }
+    .kk-shell:not([data-device="tv"]) .kk-row[data-interactive="true"]:hover:not([data-disabled="true"]) {
+      background: rgba(255, 255, 255, 0.038);
+    }
+    .kk-row[data-interactive="true"]:active:not([data-disabled="true"]) {
+      background: rgba(255, 255, 255, 0.065);
+    }
+    .kk-row[data-disabled="true"] {
+      opacity: 0.44;
+      cursor: not-allowed;
+    }
+
+    .kk-row-body { min-width: 0; flex: 1; }
+    .kk-row-title {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kk-shell[data-device="tv"] .kk-row-title { font-size: 19px; }
+    .kk-shell[data-device="phone"] .kk-row-title { font-size: 15px; }
+
+    .kk-row-desc {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+    .kk-shell[data-device="tv"] .kk-row-desc { font-size: 15px; margin-top: 3px; }
+    .kk-shell[data-device="phone"] .kk-row-desc { font-size: 12.5px; margin-top: 2px; }
+
+    .kk-row-end {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 46%;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+    .kk-shell[data-device="tv"] .kk-row-end { font-size: 18px; gap: 8px; }
+    .kk-shell[data-device="phone"] .kk-row-end { font-size: 13.5px; }
+
+    .kk-row-val {
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .kk-row-val[data-changed="true"] {
+      color: var(--accent-blue);
+      font-weight: 500;
+    }
+
+    /* =========================================================================
+       液态玻璃亮灰态弹性开关（告别跳戏的 iOS 亮绿，与首页及 TV 液态玻璃完全同源）
+       - 关闭态：内凹深烟灰轨道 + 低饱和柔银滑块
+       - 开启态：半透亮银磨砂玻璃轨道 + 顶部镜面高光边 + 轻巧开启刻度 + 纯白浮起滑块
+       ========================================================================= */
+    .kk-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.50), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      flex: none;
+      transition: background 200ms var(--ease-fluid), border-color 180ms ease, box-shadow 200ms var(--ease-fluid);
+    }
+    .kk-switch::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      width: 1.5px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      transform: translateY(-50%) scaleY(0.5);
+      opacity: 0;
+      transition: opacity 180ms ease, transform 200ms var(--ease-fluid);
+    }
+    .kk-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #B4B6C0 0%, #8C8E98 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      transition: transform 220ms var(--ease-spring), width 150ms var(--ease-fluid), background 180ms ease, box-shadow 180ms ease;
+    }
+    .kk-row[data-interactive="true"]:active:not([data-disabled="true"]) .kk-switch::after {
+      width: 26px;
+    }
+    .kk-switch[data-checked="true"] {
+      background:
+        radial-gradient(120% 155% at 50% 0%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.14) 54%, rgba(255, 255, 255, 0.22) 100%),
+        rgba(142, 150, 166, 0.44);
+      border-color: rgba(255, 255, 255, 0.50);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.66),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+        0 0 14px rgba(214, 228, 255, 0.16);
+    }
+    .kk-switch[data-checked="true"]::before {
+      opacity: 1;
+      transform: translateY(-50%) scaleY(1);
+    }
+    .kk-switch[data-checked="true"]::after {
+      transform: translateX(20px);
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.92);
+    }
+    .kk-row[data-interactive="true"]:active:not([data-disabled="true"]) .kk-switch[data-checked="true"]::after {
+      transform: translateX(16px);
+    }
+
+    .kk-shell[data-device="tv"] .kk-switch { width: 58px; height: 34px; }
+    .kk-shell[data-device="tv"] .kk-switch::before { left: 13px; width: 2px; height: 11px; }
+    .kk-shell[data-device="tv"] .kk-switch::after { width: 26px; height: 26px; }
+    .kk-shell[data-device="tv"] .kk-row[data-interactive="true"]:active:not([data-disabled="true"]) .kk-switch::after { width: 30px; }
+    .kk-shell[data-device="tv"] .kk-switch[data-checked="true"]::after { transform: translateX(24px); }
+    .kk-shell[data-device="tv"] .kk-row[data-interactive="true"]:active:not([data-disabled="true"]) .kk-switch[data-checked="true"]::after { transform: translateX(20px); }
+
+    /* =========================================================================
+       条件展开（平滑物理高度过渡）与内嵌输入框
+       ========================================================================= */
+    .kk-accordion {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 250ms var(--ease-fluid), opacity 190ms ease;
+    }
+    .kk-accordion[data-open="true"] {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .kk-accordion-inner { overflow: hidden; }
+
+    .kk-field-box {
+      padding: 14px 20px 18px;
+      border-top: 1px solid var(--border-hairline);
+      background: rgba(0, 0, 0, 0.16);
+    }
+    .kk-shell[data-device="tv"] .kk-field-box { padding: 13px 22px 15px; }
+    .kk-shell[data-device="phone"] .kk-field-box { padding: 12px 16px 14px; }
+
+    .kk-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-input);
+      border-radius: 12px;
+      padding: 0 6px 0 14px;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .kk-input-wrap:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(128, 184, 255, 0.20);
+    }
+    .kk-input-wrap[data-invalid="true"] {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 0 3px rgba(255, 105, 97, 0.18);
+    }
+
+    .kk-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kk-shell[data-device="tv"] .kk-input { height: 46px; font-size: 17px; }
+
+    /* =========================================================================
+       按钮体系：克制统一 + 连续容器变形（Morphing Pill）
+       ========================================================================= */
+    .kk-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      transition:
+        background-color 200ms var(--ease-fluid),
+        color 180ms ease,
+        border-radius 240ms var(--ease-fluid),
+        border-color 180ms ease,
+        transform 140ms var(--ease-fluid),
+        opacity 160ms ease;
+    }
+    .kk-btn:active:not(:disabled) { transform: scale(0.968); }
+    .kk-shell[data-device="tv"] .kk-btn { min-height: 48px; padding: 0 22px; font-size: 17px; }
+    .kk-shell[data-device="phone"] .kk-btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
+
+    .kk-btn-ghost {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    .kk-shell:not([data-device="tv"]) .kk-btn-ghost:hover:not(:disabled) { background: var(--bg-raised-hover); }
+
+    .kk-btn-primary {
+      background: var(--action-bg);
+      color: var(--action-fg);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+    .kk-shell:not([data-device="tv"]) .kk-btn-primary:hover:not(:disabled) { background: #FFFFFF; }
+    .kk-btn-primary:disabled {
+      background: var(--disabled-bg);
+      color: var(--disabled-fg);
+      box-shadow: none;
+      cursor: default;
+    }
+    .kk-btn-primary[data-phase="applying"] { border-radius: 14px; opacity: 0.92; }
+    .kk-btn-primary[data-phase="applied"] {
+      background: var(--accent-green-soft);
+      color: var(--accent-green-fg);
+      border-color: rgba(48, 209, 88, 0.34);
+      box-shadow: none;
+    }
+
+    .kk-btn-probe {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      border-color: rgba(128, 184, 255, 0.22);
+      min-width: 112px;
+    }
+    .kk-shell:not([data-device="tv"]) .kk-btn-probe:hover:not(:disabled) { background: rgba(128, 184, 255, 0.22); }
+    .kk-btn-probe[data-phase="busy"] {
+      border-radius: 14px;
+      background: rgba(128, 184, 255, 0.18);
+      color: #CBE2FF;
+    }
+    .kk-btn-probe[data-phase="ok"] {
+      background: var(--accent-green-soft);
+      color: var(--accent-green-fg);
+      border-color: rgba(48, 209, 88, 0.28);
+    }
+    .kk-btn-probe[data-phase="err"] {
+      background: var(--accent-red-soft);
+      color: #FFA09A;
+      border-color: rgba(255, 105, 97, 0.28);
+    }
+
+    .kk-spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: kkSpin 680ms linear infinite;
+      flex: none;
+    }
+    @keyframes kkSpin { to { transform: rotate(360deg); } }
+
+    /* 静默式底部浮动应用条（跨分类与分屏列表全局可达；未修改时完全隐退，改完柔和浮现） */
+    .kk-dock-bar {
+      position: absolute;
+      left: 244px;
+      right: 28px;
+      bottom: 20px;
+      z-index: 25;
+      max-width: 660px;
+      margin: 0 auto;
+      padding: 10px 12px 10px 18px;
+      border-radius: 999px;
+      background: rgba(34, 34, 38, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(24px) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 260ms var(--ease-spring), opacity 190ms ease;
+    }
+    .kk-dock-bar[data-visible="true"] {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .kk-shell[data-device="tv"] .kk-dock-bar { left: 274px; bottom: 64px; }
+    .kk-shell[data-device="phone"] .kk-dock-bar { display: none; }
+    .kk-shell[data-device="pad-split"] .kk-dock-bar { left: 14px; right: 14px; bottom: 14px; padding: 8px 10px 8px 14px; }
+
+    /* TV 底部极简遥控器图例条（克制、不抢戏） */
+    .kk-tv-legend {
+      display: none;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 30px;
+      background: var(--bg-bar);
+      border-top: 1px solid var(--border-hairline);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .kk-shell[data-device="tv"] .kk-tv-legend { display: flex; }
+
+    .kk-keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      margin-right: 6px;
+    }
+
+    /* 轻量说明条 */
+    .kk-footnote {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 10px 14px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .kk-shell[data-device="tv"] .kk-footnote { font-size: 15.5px; margin: 12px 16px 0; }
+    .kk-footnote[data-tone="accent"] { color: var(--accent-blue); }
+
+    .kk-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+    .kk-chip[data-tone="green"] { background: var(--accent-green-soft); color: var(--accent-green-fg); }
+    .kk-chip[data-tone="blue"] { background: var(--accent-blue-soft); color: var(--accent-blue); }
+
+    /* =========================================================================
+       定稿 Apple Liquid Glass 焦点规范（tvOS 26 / visionOS 透光液态玻璃）
+       - 告别刺眼纯白与老式灰白渐变：以通透烟晶液态玻璃 + 顶部锐利镜面高光边
+         + 轻抬升浮空投影承载焦点，纯白文字不反色、关灯观影不眩光
+       - 选中态三端统一为低饱和暗玻璃，焦点滑过时如柔光玻璃镜片浮起，层次清晰
+       ========================================================================= */
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] {
+      position: relative;
+      background:
+        radial-gradient(115% 150% at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.055) 54%, rgba(255, 255, 255, 0.11) 100%),
+        rgba(46, 50, 58, 0.72) !important;
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.44) !important;
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.62),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.14),
+        inset -1px 0 0 rgba(255, 255, 255, 0.14),
+        0 14px 36px rgba(0, 0, 0, 0.56),
+        0 2px 10px rgba(0, 0, 0, 0.34),
+        0 0 24px rgba(206, 226, 255, 0.16) !important;
+      transform: scale(1.022);
+      z-index: 8;
+    }
+    .kk-shell[data-device="tv"] .kk-row[data-tv-focus="true"] { border-radius: 18px !important; }
+    .kk-shell[data-device="tv"] .kk-row[data-tv-focus="true"]::before,
+    .kk-shell[data-device="tv"] .kk-row[data-tv-focus="true"] + .kk-row::before { opacity: 0; }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-row-desc {
+      color: #D2D5DE !important;
+    }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-row-val,
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-row-end {
+      color: #ECEDF2 !important;
+    }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-row-val[data-changed="true"] {
+      color: #9ECAFF !important;
+    }
+    .kk-shell[data-device="tv"] .kk-nav-item[data-tv-focus="true"]:not([data-active="true"]) .kk-nav-ico {
+      color: #FFFFFF !important;
+    }
+    .kk-shell[data-device="tv"] .kk-nav-item[data-tv-focus="true"][data-active="true"] .kk-nav-ico {
+      color: #9AC7FF !important;
+    }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-chip {
+      background: rgba(255, 255, 255, 0.15);
+      color: #F2F4F8;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-chip[data-tone="green"] {
+      background: rgba(48, 209, 88, 0.22);
+      color: #9EF5B4;
+      border-color: rgba(48, 209, 88, 0.34);
+    }
+    /* TV 液态玻璃焦点行内的开关增强对比：关闭更深凹、开启更通透明亮 */
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-switch:not([data-checked="true"]) {
+      background: rgba(10, 12, 16, 0.46);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    .kk-shell[data-device="tv"] [data-tv-focus="true"] .kk-switch[data-checked="true"] {
+      background:
+        radial-gradient(120% 155% at 50% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.18) 54%, rgba(255, 255, 255, 0.28) 100%),
+        rgba(176, 186, 202, 0.48);
+      border-color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* 蓝色抽查按钮获焦：蓝色染色液态玻璃，保持语义色不发灰 */
+    .kk-shell[data-device="tv"] .kk-btn-probe[data-tv-focus="true"] {
+      background:
+        radial-gradient(120% 150% at 50% 0%, rgba(186, 218, 255, 0.38) 0%, rgba(128, 184, 255, 0.18) 65%, rgba(128, 184, 255, 0.26) 100%),
+        rgba(38, 62, 96, 0.72) !important;
+      border-color: rgba(184, 218, 255, 0.72) !important;
+      color: #FFFFFF !important;
+      transform: scale(1.035);
+    }
+
+    /* 底部主保存按钮获焦：保留纯净高对比主动作，外加柔白玻璃光环 */
+    .kk-shell[data-device="tv"] .kk-btn-primary[data-tv-focus="true"] {
+      background: #FFFFFF !important;
+      color: #16181D !important;
+      border-color: #FFFFFF !important;
+      box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.28),
+        0 12px 30px rgba(0, 0, 0, 0.54) !important;
+      transform: scale(1.035);
+    }
+
+    /* 输入框聚焦保持深底高对比可读，外圈加苹果蓝光晕框 */
+    .kk-shell[data-device="tv"] .kk-input[data-tv-focus="true"] {
+      background: #1A1A1E !important;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      color: var(--text-primary) !important;
+      border-radius: 10px;
+      padding: 0 12px;
+      border: 1.5px solid var(--accent-blue) !important;
+      box-shadow: 0 0 0 3px rgba(128, 184, 255, 0.28) !important;
+      transform: scale(1.01);
+    }
+
+    /* =========================================================================
+       内嵌二级选择面板（同源深色精致浮层 + 省份横向胶囊）
+       ========================================================================= */
+    .kk-sheet-mask {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 190ms ease;
+    }
+    .kk-sheet-mask[data-open="true"] { opacity: 1; pointer-events: auto; }
+
+    .kk-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 100%;
+      background: #1A1A1D;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(12px) scale(0.968);
+      transition: transform 220ms var(--ease-fluid);
+    }
+    .kk-sheet-mask[data-open="true"] .kk-sheet { transform: translateY(0) scale(1); }
+
+    .kk-sheet-head {
+      padding: 18px 20px 14px;
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kk-sheet-body {
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kk-opt-card {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      background: var(--bg-group);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      outline: none;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 150ms var(--ease-fluid);
+    }
+    .kk-shell:not([data-device="tv"]) .kk-opt-card:hover:not([data-disabled="true"]) { background: #262629; }
+    .kk-opt-card[data-selected="true"] {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .kk-opt-card[data-disabled="true"] { opacity: 0.42; cursor: not-allowed; }
+
+    .kk-region-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px 2px;
+      overflow-x: auto;
+      flex: none;
+    }
+    .kk-region-pill {
+      flex: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-raised);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+    .kk-region-pill[data-active="true"] {
+      background: linear-gradient(180deg, rgba(128, 184, 255, 0.24), rgba(128, 184, 255, 0.12));
+      color: #D8E9FF;
+      border-color: rgba(128, 184, 255, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* 改动明细轻量浮卡 */
+    .kk-diff-card {
+      position: absolute;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 45;
+      width: 340px;
+      max-width: calc(100% - 32px);
+      background: #1F1F23;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 170ms ease, transform 190ms var(--ease-fluid);
+    }
+    .kk-diff-card[data-open="true"] { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .kk-shell[data-device="phone"] .kk-diff-card { bottom: auto; top: 58px; left: auto; right: 18px; transform: translateY(-6px); }
+    .kk-shell[data-device="phone"] .kk-diff-card[data-open="true"] { transform: translateY(0); }
+
+    /* 轻量 Toast */
+    .kk-toast {
+      position: absolute;
+      left: 50%;
+      top: 16px;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 70;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(34, 34, 38, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      font-size: 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 170ms ease, transform 200ms var(--ease-fluid);
+    }
+    .kk-toast[data-visible="true"] { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 减少动态效果无障碍模式 */
+    .kk-studio[data-reduce-motion="true"] *,
+    .kk-studio[data-reduce-motion="true"] *::before,
+    .kk-studio[data-reduce-motion="true"] *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 50ms !important;
+    }
+    .kk-studio[data-reduce-motion="true"] [data-tv-focus="true"] { transform: none !important; }
+
+    /* 极简遥控器试玩条（仅 TV 模式且极低视觉存在感） */
+    .kk-remote-strip {
+      display: none;
+      margin-top: 14px;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .kk-remote-strip[data-show="true"] { display: flex; }
+    .kk-rkey {
+      min-width: 36px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #D4D4DC;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .kk-rkey:hover { background: rgba(255, 255, 255, 0.14); color: #FFF; }
+
+    .kk-studio ::-webkit-scrollbar { width: 5px; height: 5px; }
+    .kk-studio ::-webkit-scrollbar-track { background: transparent; }
+    .kk-studio ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+    @media (max-width: 680px) {
+      .kk-viewport-stage { padding: 14px 10px; min-height: 540px; }
+      .kk-shell[data-device="tv"], .kk-shell[data-device="pad"] { height: 540px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="kk-page-wrap">
+
+    <!-- 极简克制的预览切换条（定稿 Apple Liquid Glass 风格） -->
+    <div class="kk-toolbar">
+      <div class="kk-seg" role="tablist" aria-label="选择终端">
+        <button type="button" data-dev-btn="tv" role="tab" aria-selected="true" class="kk-seg-btn">电视 TV</button>
+        <button type="button" data-dev-btn="pad" role="tab" aria-selected="false" class="kk-seg-btn">平板 Pad</button>
+        <button type="button" data-dev-btn="pad-split" role="tab" aria-selected="false" class="kk-seg-btn">Pad 分屏</button>
+        <button type="button" data-dev-btn="phone" role="tab" aria-selected="false" class="kk-seg-btn">手机横屏</button>
+      </div>
+
+      <div class="kk-tool-group">
+        <button id="btnMotion" type="button" class="kk-tool-btn">减少动态：关</button>
+        <button id="btnReset" type="button" class="kk-tool-btn">重置</button>
+      </div>
+    </div>
+
+    <!-- 纯净高保真展示舞台（苹果风格定稿） -->
+    <div id="kkStudio" class="kk-studio" data-device="tv" data-reduce-motion="false">
+      <div class="kk-viewport-stage">
+        <div id="kkShell" class="kk-shell" data-device="tv" data-split="list">
+          <div class="kk-camera-island" aria-hidden="true"></div>
+
+          <!-- 顶部栏 -->
+          <header id="kkHeader" class="kk-header"></header>
+
+          <!-- 主体区 -->
+          <div class="kk-workspace">
+            <aside id="kkSidebar" class="kk-sidebar" aria-label="设置分类"></aside>
+            <div class="kk-main-wrap">
+              <main id="kkMain" class="kk-main" tabindex="-1"></main>
+            </div>
+          </div>
+
+          <!-- 静默式底部浮动应用条（跨分类与分屏全局可达） -->
+          <div id="kkDockBar" class="kk-dock-bar" data-visible="false" aria-live="polite"></div>
+
+          <!-- TV 专属底部极简按键图例 -->
+          <footer id="kkTvLegend" class="kk-tv-legend"></footer>
+
+          <!-- 修改明细浮卡 -->
+          <div id="kkDiffCard" class="kk-diff-card" data-open="false"></div>
+
+          <!-- 二级同材质选择面板 -->
+          <div id="kkSheetMask" class="kk-sheet-mask" data-open="false" aria-hidden="true">
+            <div id="kkSheet" class="kk-sheet" role="dialog" aria-modal="true"></div>
+          </div>
+
+          <!-- 轻量 Toast -->
+          <div id="kkToast" class="kk-toast" data-visible="false" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- 仅 TV 模式出现的低调遥控器模拟键（同时支持真实键盘方向键） -->
+        <div id="kkRemoteStrip" class="kk-remote-strip" data-show="true">
+          <span style="font-size:12px;color:#7C7C85;margin-right:4px;">遥控器试玩（支持键盘方向键 / Enter / Esc）</span>
+          <button type="button" class="kk-rkey" data-rk="ArrowUp">↑</button>
+          <button type="button" class="kk-rkey" data-rk="ArrowDown">↓</button>
+          <button type="button" class="kk-rkey" data-rk="ArrowLeft">←</button>
+          <button type="button" class="kk-rkey" data-rk="ArrowRight">→</button>
+          <button type="button" class="kk-rkey" data-rk="Enter" style="background:rgba(245,245,247,0.14);color:#F5F5F7;">OK</button>
+          <button type="button" class="kk-rkey" data-rk="Escape">返回</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 线性图标（统一 1.85px 视觉线宽与光学对齐）
+      // =========================================================================
+      const IC = {
+        wifi: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>',
+        play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8"/><polygon points="10.5 8.5 15.5 11 10.5 13.5" fill="currentColor" stroke="none"/></svg>',
+        list: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h9"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg>',
+        chevR: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+        chevL: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
+        chevD: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+        check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+        close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        info: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+        alert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+        signal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 18h2v2H4zM9 14h2v6H9zM14 10h2v10h-2zM19 6h2v14h-2z"/></svg>',
+        usb: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><path d="M12 19V5m0 0-3 3m3-3 3 3"/><circle cx="12" cy="20" r="1.4"/><circle cx="6" cy="12" r="1.4"/><path d="M6 13.4V16l6 2"/><rect x="16.5" y="10.5" width="3" height="3" rx=".5"/><path d="M18 13.5V16l-6 2"/></svg>'
+      };
+
+      // =========================================================================
+      // 产品级业务模型与人话文案字典
+      // =========================================================================
+      const TABS = [
+        { id: 'network', name: '网络连接', sub: '节目源连通性、接入方式与转发地址', icon: 'wifi' },
+        { id: 'playback', name: '画面与播放', sub: '播放引擎、高清与 4K 硬解及排障', icon: 'play' },
+        { id: 'channels', name: '频道管理', sub: '地区运营商列表、自定义源与导出', icon: 'list' }
+      ];
+
+      const REGIONS = [
+        { id: 'beijing', name: '北京', list: { unicom: 168, mobile: 112, telecom: 146, merged: 310 } },
+        { id: 'shanghai', name: '上海', list: { unicom: 94, mobile: 82, telecom: 128 } },
+        { id: 'guangdong', name: '广东', list: { unicom: 105, mobile: 118, telecom: 136 } },
+        { id: 'jiangsu', name: '江苏', list: { unicom: 76, mobile: 92, telecom: 114 } },
+        { id: 'zhejiang', name: '浙江', list: { unicom: 0, mobile: 88, telecom: 121 } },
+        { id: 'sichuan', name: '四川', list: { unicom: 64, mobile: 95, telecom: 119 } }
+      ];
+
+      const ACCESS_MODES = [
+        {
+          id: 'udpxy',
+          title: '路由器转发',
+          tech: 'udpxy',
+          badge: '推荐',
+          desc: '由路由器或软路由把 IPTV 组播转为 HTTP，手机、平板及无线电视盒子观看最稳定。'
+        },
+        {
+          id: 'local_proxy',
+          title: '应用内直收',
+          tech: '本机代理',
+          desc: '应用直接接收局域网内的 IPTV 组播；需光猫或路由器已将组播数据送到当前网络。'
+        },
+        {
+          id: 'direct_rtp',
+          title: '组播直连',
+          tech: 'RTP / IGMP',
+          desc: '延迟最低，适合有线直连 IPTV 专线且当前网络原生支持 IGMP 协议的环境。'
+        }
+      ];
+
+      const CORES = [
+        {
+          id: 'ijk',
+          title: '默认兼容引擎',
+          tech: 'IjkMediaPlayer',
+          badge: '推荐',
+          desc: '兼容绝大多数运营商直播流与 4K 频道，支持全部硬件解码与音频微调。'
+        },
+        {
+          id: 'utv',
+          title: '流畅播控引擎',
+          tech: 'UTVPlayer · Exo',
+          desc: '基于 ExoPlayer，起播速度与网络抖动恢复更平滑；支持硬件解码。'
+        },
+        {
+          id: 'android',
+          title: '系统原生引擎',
+          tech: 'AndroidMediaPlayer',
+          desc: '使用设备自带系统播放器，遇到特殊画面或音画异常时可切换作为兜底方案。'
+        }
+      ];
+
+      const RENDERS = [
+        { id: 'surface', title: '性能优先', tech: 'SurfaceView', badge: '默认', desc: '独立硬件视频图层，流畅且省电，4K 直播与电视盒子首选。' },
+        { id: 'texture', title: '画面兼容', tech: 'TextureView', desc: '与界面同层合成，若少数机型出现黑屏、绿屏或画面裁切异常时切换。' }
+      ];
+
+      const BASE_SETTINGS = {
+        region: 'beijing',
+        provider: 'unicom',
+        customName: '客厅精选.m3u',
+        customCount: 42,
+        sharedName: '北京联通 4K 精选共享源',
+        sharedCount: 86,
+        streamMode: 'udpxy',
+        udpxy: '192.168.2.1:8012',
+        core: 'ijk',
+        h264: true,
+        hevc: true,
+        opensles: false,
+        render: 'surface',
+        includeAll: false,
+        autoStart: false
+      };
+
+      const state = {
+        device: 'tv',     // tv | pad | pad-split | phone
+        split: 'list',    // list | detail (仅 pad-split)
+        tab: 0,
+        prevTab: 0,
+        saved: { ...BASE_SETTINGS },
+        draft: { ...BASE_SETTINGS },
+        advOpen: false,
+        probe: { phase: 'idle', run: 0, step: '', result: null, detailsOpen: false, snap: '' },
+        savePhase: 'idle', // idle | applying | applied
+        diffOpen: false,
+        sheet: null,
+        // 默认落在右侧首个设置行，打开即可同时看清「暗玻璃选中」与「Apple 柔白磨砂玉焦点」分层
+        tv: { zone: 'main', index: 1, editing: false, returnTo: null },
+        toastTimer: null
+      };
+
+      const studioEl = document.getElementById('kkStudio');
+      const shellEl = document.getElementById('kkShell');
+      const headerEl = document.getElementById('kkHeader');
+      const sidebarEl = document.getElementById('kkSidebar');
+      const mainEl = document.getElementById('kkMain');
+      const dockBarEl = document.getElementById('kkDockBar');
+      const tvLegendEl = document.getElementById('kkTvLegend');
+      const diffCardEl = document.getElementById('kkDiffCard');
+      const sheetMaskEl = document.getElementById('kkSheetMask');
+      const sheetEl = document.getElementById('kkSheet');
+      const toastEl = document.getElementById('kkToast');
+      const remoteStripEl = document.getElementById('kkRemoteStrip');
+
+      const esc = (s) => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const getRegion = (id) => REGIONS.find(r => r.id === id) || REGIONS[0];
+      const getMode = (id) => ACCESS_MODES.find(m => m.id === id) || ACCESS_MODES[0];
+      const getCore = (id) => CORES.find(c => c.id === id) || CORES[0];
+      const getRender = (id) => RENDERS.find(r => r.id === id) || RENDERS[0];
+      const hasRangeToggle = (cfg) => cfg.region === 'beijing' && (cfg.provider === 'unicom' || cfg.provider === 'mobile');
+
+      function sourceMeta(cfg) {
+        const reg = getRegion(cfg.region);
+        if (cfg.provider === 'custom') return { name: cfg.customName, full: `自定义列表 · ${cfg.customName}`, count: cfg.customCount };
+        if (cfg.provider === 'shared') return { name: cfg.sharedName, full: cfg.sharedName, count: cfg.sharedCount };
+        if (cfg.provider === 'merged') return { name: '北京三网聚合', full: '北京三网聚合', count: 310 };
+        const map = { unicom: '联通', mobile: '移动', telecom: '电信' };
+        const base = reg.list[cfg.provider] || 0;
+        const count = (cfg.includeAll && hasRangeToggle(cfg)) ? Math.round(base * 1.45) : base;
+        return { name: `${reg.name}${map[cfg.provider]} IPTV`, full: `${reg.name}${map[cfg.provider]} IPTV`, count };
+      }
+
+      function rangeNote(cfg) {
+        if (hasRangeToggle(cfg)) return '关闭时仅显示高清精选台；开启后补充标清及历史备用频道。';
+        if (cfg.provider === 'custom') return '自定义列表直接按你导入的文件内容加载，无需切换范围。';
+        if (cfg.provider === 'shared') return '共享列表按原清单加载，不区分精选与标清。';
+        if (cfg.region === 'beijing' && cfg.provider === 'telecom') return '北京电信内置源默认提供完整频道列表，无需额外开启。';
+        return `${getRegion(cfg.region).name}离线清单为单一标准列表，暂不区分标清范围。`;
+      }
+
+      function checkUdpxy(v) {
+        const t = (v || '').trim();
+        if (!t) return '请输入路由器转发地址，例如 192.168.2.1:8012';
+        if (!/^[a-zA-Z0-9.-]+:\d{2,5}(\/.*)?$/.test(t.replace(/^https?:\/\//i, ''))) {
+          return '格式应为「IP 或域名:端口」，例如 192.168.2.1:8012';
+        }
+        return '';
+      }
+
+      function probeSnap(cfg) {
+        return [cfg.region, cfg.provider, cfg.streamMode, cfg.streamMode === 'udpxy' ? cfg.udpxy.trim() : '', cfg.includeAll].join('|');
+      }
+
+      function getChanges() {
+        const s = state.saved, d = state.draft, arr = [];
+        if (s.region !== d.region || s.provider !== d.provider) arr.push({ tab: 'channels', label: '节目源', from: sourceMeta(s).name, to: sourceMeta(d).name });
+        if (s.streamMode !== d.streamMode) arr.push({ tab: 'network', label: '接入方式', from: getMode(s.streamMode).title, to: getMode(d.streamMode).title });
+        if (s.udpxy.trim() !== d.udpxy.trim()) arr.push({ tab: 'network', label: '转发地址', from: s.udpxy || '空', to: d.udpxy.trim() || '空' });
+        if (s.core !== d.core) arr.push({ tab: 'playback', label: '播放引擎', from: getCore(s.core).title, to: getCore(d.core).title });
+        if (s.h264 !== d.h264) arr.push({ tab: 'playback', label: '高清硬件解码', from: s.h264 ? '开' : '关', to: d.h264 ? '开' : '关' });
+        if (s.hevc !== d.hevc) arr.push({ tab: 'playback', label: '4K 超清硬件解码', from: s.hevc ? '开' : '关', to: d.hevc ? '开' : '关' });
+        if (s.opensles !== d.opensles) arr.push({ tab: 'playback', label: '低延迟音频', from: s.opensles ? '开' : '关', to: d.opensles ? '开' : '关' });
+        if (s.render !== d.render) arr.push({ tab: 'playback', label: '画面渲染方式', from: getRender(s.render).title, to: getRender(d.render).title });
+        if (s.includeAll !== d.includeAll) arr.push({ tab: 'channels', label: '标清及历史频道', from: s.includeAll ? '显示' : '仅精选', to: d.includeAll ? '显示' : '仅精选' });
+        if (s.autoStart !== d.autoStart) arr.push({ tab: 'playback', label: '开机自动启动', from: s.autoStart ? '开' : '关', to: d.autoStart ? '开' : '关' });
+        return arr;
+      }
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.dataset.visible = 'true';
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => { toastEl.dataset.visible = 'false'; }, 2400);
+      }
+
+      // =========================================================================
+      // 顶栏（静默态极致留白；仅手机端承接右上主动作，TV/Pad 由底部浮条承接）
+      // =========================================================================
+      function renderHeader() {
+        const chg = getChanges(), dirty = chg.length > 0;
+        const isPhone = state.device === 'phone';
+        const isSplitDetail = state.device === 'pad-split' && state.split === 'detail';
+        const isTv = state.device === 'tv';
+
+        const left = (isPhone || isSplitDetail)
+          ? `<button type="button" id="hBack" class="kk-btn kk-btn-ghost" style="min-height:34px;padding:0 12px 0 8px;border-radius:11px;">
+               ${IC.chevL}<span>${isSplitDetail ? '设置' : '返回'}</span>
+             </button>`
+          : `<span style="font-size:${isTv ? '15px' : '13px'};color:var(--text-tertiary);letter-spacing:0.02em;">看看电视</span>`;
+
+        const title = isSplitDetail ? TABS[state.tab].name : '设置';
+
+        let right = '';
+        if (isPhone) {
+          const saveTxt = state.savePhase === 'applying' ? '<span class="kk-spinner"></span><span>应用中</span>'
+            : state.savePhase === 'applied' ? `${IC.check}<span>已生效</span>`
+            : `保存并应用`;
+          right = `
+            <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+              ${dirty ? `<button type="button" id="hDiffBtn" class="kk-chip" style="background:var(--accent-amber-soft);color:var(--accent-amber);border:0;cursor:pointer;padding:4px 10px;">● 已改 ${chg.length} 项</button>` : ''}
+              <button type="button" id="hPhoneSave" class="kk-btn kk-btn-primary" data-phase="${state.savePhase}" ${(!dirty || state.savePhase === 'applying') ? 'disabled' : ''}>${saveTxt}</button>
+            </div>
+          `;
+        } else {
+          // TV / Pad 未修改时极简留白；仅有改动或刚保存完才温和反馈
+          right = `
+            <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+              ${state.savePhase === 'applied'
+                ? `<span class="kk-chip" data-tone="green" style="padding:4px 11px;">${IC.check} 设置已生效</span>`
+                : dirty
+                ? `<button type="button" id="hDiffBtn" class="kk-chip" style="background:var(--accent-amber-soft);color:var(--accent-amber);border:0;cursor:pointer;padding:5px 11px;">● 有 ${chg.length} 项待应用</button>`
+                : ''
+              }
+              ${!isTv ? `<button type="button" id="hCloseWin" class="kk-btn kk-btn-ghost" style="min-height:36px;width:36px;padding:0;" title="关闭设置">${IC.close}</button>` : ''}
+            </div>
+          `;
+        }
+
+        headerEl.innerHTML = `
+          ${left}
+          <span style="font-size:${isTv ? '21px' : '17px'};font-weight:600;letter-spacing:-0.02em;">${title}</span>
+          ${right}
+        `;
+
+        document.getElementById('hBack')?.addEventListener('click', () => {
+          if (isSplitDetail) { state.split = 'list'; renderAll(false); }
+          else tryExit();
+        });
+        document.getElementById('hCloseWin')?.addEventListener('click', tryExit);
+        document.getElementById('hPhoneSave')?.addEventListener('click', applyChanges);
+        document.getElementById('hDiffBtn')?.addEventListener('click', () => { state.diffOpen = !state.diffOpen; renderDiff(); });
+      }
+
+      // =========================================================================
+      // 左侧分类导航 + 平滑物理滑块 + 底部轻量许可入口
+      // =========================================================================
+      function renderSidebar() {
+        const chg = getChanges();
+        sidebarEl.innerHTML = `
+          <div class="kk-nav-list" id="navList">
+            <div class="kk-nav-pill" id="navPill"></div>
+            ${TABS.map((t, i) => `
+              <button type="button" class="kk-nav-item" data-tab="${i}" data-active="${i === state.tab}"
+                data-dirty="${chg.some(c => c.tab === t.id)}" data-tv-nav="${i}">
+                <span class="kk-nav-ico" style="display:inline-flex;flex:none;">${IC[t.icon]}</span>
+                <span style="min-width:0;flex:1;">
+                  <span class="kk-nav-label">${t.name}</span>
+                  <span class="kk-nav-sub">${t.sub}</span>
+                </span>
+                <span class="kk-nav-dirty" aria-hidden="true"></span>
+                <span class="kk-nav-chev">${IC.chevR}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="kk-sidebar-foot">
+            <button type="button" id="btnLicenses" class="kk-sidebar-link" data-tv-nav="3">
+              <span>关于与开源许可</span>
+              <span style="display:inline-flex;">${IC.chevR}</span>
+            </button>
+          </div>
+        `;
+
+        sidebarEl.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.tab);
+            switchTab(idx, { enterSplit: true });
+            if (state.device === 'tv') { state.tv.zone = 'nav'; state.tv.index = idx; paintTvFocus(); }
+          });
+        });
+
+        document.getElementById('btnLicenses')?.addEventListener('click', openAboutSheet);
+        requestAnimationFrame(moveNavPill);
+      }
+
+      function moveNavPill() {
+        if (state.device === 'pad-split') return;
+        const active = sidebarEl.querySelector(`[data-tab="${state.tab}"]`);
+        const pill = document.getElementById('navPill');
+        if (active && pill) {
+          pill.style.transform = `translateY(${active.offsetTop}px)`;
+          pill.style.height = `${active.offsetHeight}px`;
+        }
+      }
+
+      // =========================================================================
+      // 静默式底部浮动应用条（TV / Pad 专用）
+      // =========================================================================
+      function renderDockBar() {
+        const chg = getChanges(), dirty = chg.length > 0;
+        const visible = dirty || state.savePhase === 'applying' || state.savePhase === 'applied';
+        dockBarEl.dataset.visible = String(visible);
+        if (!visible) return;
+
+        const saveContent = state.savePhase === 'applying'
+          ? `<span class="kk-spinner"></span><span>正在应用…</span>`
+          : state.savePhase === 'applied'
+          ? `${IC.check}<span>已生效</span>`
+          : `<span>保存并应用</span>`;
+
+        dockBarEl.innerHTML = `
+          <button type="button" id="dockDiff" style="display:inline-flex;align-items:center;gap:8px;background:transparent;border:0;color:var(--text-primary);font-size:13.5px;cursor:pointer;padding:4px 0;margin-right:auto;">
+            <span style="width:7px;height:7px;border-radius:50%;background:${state.savePhase === 'applied' ? 'var(--accent-green)' : 'var(--accent-amber)'};"></span>
+            <span>${state.savePhase === 'applied' ? '新配置已应用到播放器' : `已暂存 ${chg.length} 项修改`}</span>
+            ${state.savePhase === 'idle' ? `<span style="font-size:12px;color:var(--text-secondary);">查看明细</span>` : ''}
+          </button>
+          ${state.savePhase === 'idle' ? `<button type="button" id="dockDiscard" class="kk-btn kk-btn-ghost" data-tv-dock>还原</button>` : ''}
+          <button type="button" id="dockApply" class="kk-btn kk-btn-primary" data-phase="${state.savePhase}" data-tv-dock ${state.savePhase === 'applying' ? 'disabled' : ''}>${saveContent}</button>
+        `;
+
+        document.getElementById('dockDiff')?.addEventListener('click', () => { if (chg.length) { state.diffOpen = !state.diffOpen; renderDiff(); } });
+        document.getElementById('dockDiscard')?.addEventListener('click', () => {
+          state.draft = { ...state.saved };
+          state.diffOpen = false;
+          renderAll(false);
+          toast('已还原为当前生效配置');
+        });
+        document.getElementById('dockApply')?.addEventListener('click', applyChanges);
+      }
+
+      function renderTvLegend() {
+        const chg = getChanges();
+        const hint = state.tv.editing
+          ? '<span><span class="kk-keycap">←</span><span class="kk-keycap">→</span>移动光标</span><span><span class="kk-keycap">OK</span>或<span class="kk-keycap">返回</span>结束输入</span>'
+          : state.tv.zone === 'nav'
+          ? '<span><span class="kk-keycap">↑</span><span class="kk-keycap">↓</span>浏览分类</span><span><span class="kk-keycap">OK</span>选中</span><span><span class="kk-keycap">→</span>进入右侧设置</span>'
+          : '<span><span class="kk-keycap">↑</span><span class="kk-keycap">↓</span>移动焦点</span><span><span class="kk-keycap">OK</span>切换或选择</span><span><span class="kk-keycap">←</span>返回分类</span>';
+
+        tvLegendEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">${hint}</div>
+          <div style="font-size:13px;color:var(--text-tertiary);">${chg.length ? '向下可移至“保存并应用”' : '按返回键回到播放画面'}</div>
+        `;
+      }
+
+      function renderDiff() {
+        const chg = getChanges();
+        if (!state.diffOpen || !chg.length) { diffCardEl.dataset.open = 'false'; return; }
+        diffCardEl.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:600;color:var(--text-primary);">待应用修改（${chg.length} 项）</span>
+            <button type="button" id="diffClose" style="background:transparent;border:0;color:var(--text-secondary);cursor:pointer;padding:2px;">${IC.close}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${chg.map(c => `
+              <div style="font-size:12.5px;display:flex;justify-content:space-between;gap:12px;padding-bottom:7px;border-bottom:1px solid var(--border-hairline);">
+                <span style="color:var(--text-secondary);">${c.label}</span>
+                <span style="text-align:right;"><span style="color:var(--text-tertiary);">${esc(c.from)}</span> <span style="color:var(--accent-blue);">→</span> <strong>${esc(c.to)}</strong></span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        diffCardEl.dataset.open = 'true';
+        document.getElementById('diffClose')?.addEventListener('click', () => { state.diffOpen = false; renderDiff(); });
+      }
+
+      // =========================================================================
+      // 主内容渲染（按 3 个高秩序分类精雕）
+      // =========================================================================
+      function renderMain(animate = true) {
+        const tabId = TABS[state.tab].id;
+        const slideY = state.tab >= state.prevTab ? '8px' : '-8px';
+        let inner = '';
+        if (tabId === 'network') inner = htmlNetwork();
+        else if (tabId === 'playback') inner = htmlPlayback();
+        else inner = htmlChannels();
+
+        mainEl.innerHTML = `<div class="kk-content-col ${animate ? 'kk-stage-enter' : ''}" style="--slide-y:${slideY};">${inner}</div>`;
+        bindMain(tabId);
+      }
+
+      // ---------- Tab 1: 网络连接 ----------
+      function htmlNetwork() {
+        const src = sourceMeta(state.draft);
+        const mode = getMode(state.draft.streamMode);
+        const showProxy = state.draft.streamMode === 'udpxy';
+        const err = showProxy ? checkUdpxy(state.draft.udpxy) : '';
+        const srcChanged = state.saved.region !== state.draft.region || state.saved.provider !== state.draft.provider;
+        const modeChanged = state.saved.streamMode !== state.draft.streamMode;
+
+        return `
+          <h1 class="kk-page-title">网络连接</h1>
+          <p class="kk-page-sub">配置 IPTV 节目流的接入方式，应用前可随时抽查是否能正常收到画面。</p>
+
+          <div id="probeHeroHost">${htmlProbeHero()}</div>
+
+          <div class="kk-eyebrow kk-eyebrow-first">接入与地址</div>
+          <div class="kk-card">
+            <button type="button" id="rowNetSrc" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">当前节目源</div>
+                <div class="kk-row-desc">约 ${src.count} 个频道 · ${state.device === 'tv' ? '按 OK 更换地区或运营商' : '点击可更换地区或运营商'}</div>
+              </div>
+              <div class="kk-row-end">
+                <span class="kk-row-val" data-changed="${srcChanged}">${esc(src.name)}</span>
+                ${IC.chevR}
+              </div>
+            </button>
+
+            <button type="button" id="rowAccessMode" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">
+                  <span>组播接入方式</span>
+                  <span class="kk-chip">${mode.tech}</span>
+                </div>
+                <div class="kk-row-desc">${mode.desc}</div>
+              </div>
+              <div class="kk-row-end">
+                <span class="kk-row-val" data-changed="${modeChanged}">${mode.title}</span>
+                ${IC.chevR}
+              </div>
+            </button>
+
+            <div class="kk-accordion" data-open="${showProxy}">
+              <div class="kk-accordion-inner">
+                <div class="kk-field-box">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+                    <label for="inUdpxy" style="font-size:${state.device === 'tv' ? '16px' : '13.5px'};font-weight:500;color:var(--text-primary);">路由器转发地址</label>
+                    <span style="font-size:12px;color:var(--text-tertiary);">格式：IP:端口</span>
+                  </div>
+                  <div class="kk-input-wrap" id="udpxyWrap" data-invalid="${Boolean(err)}">
+                    <input id="inUdpxy" class="kk-input" type="text" value="${esc(state.draft.udpxy)}" placeholder="192.168.2.1:8012" data-tv-main />
+                    <button type="button" id="btnFillExample" style="background:transparent;border:0;color:var(--accent-blue);font-size:12.5px;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;">填入示例</button>
+                  </div>
+                  <div id="udpxyHint" style="margin-top:8px;font-size:12.5px;line-height:1.45;color:${err ? 'var(--accent-red)' : 'var(--text-secondary)'};">
+                    ${err ? esc(err) : '仅转发组播（RTP / UDP）频道；HTTP 与 HLS 频道自动按原地址播放。'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function htmlProbeHero() {
+        const src = sourceMeta(state.draft);
+        const mode = getMode(state.draft.streamMode);
+        const p = state.probe;
+        const stale = p.result && p.snap !== probeSnap(state.draft);
+        const tone = p.phase === 'busy' ? 'idle' : stale ? 'stale' : (p.result ? (p.result.ok ? 'ok' : 'err') : 'idle');
+
+        const btnPhase = p.phase === 'busy' ? 'busy' : stale ? 'idle' : p.phase;
+        const btnHtml = p.phase === 'busy'
+          ? `<span class="kk-spinner"></span><span>抽查中</span>`
+          : stale ? `重新测试`
+          : p.phase === 'ok' ? `${IC.check}<span>再次测试</span>`
+          : p.phase === 'err' ? `重试测试`
+          : `测试连通`;
+
+        let subBlock = '';
+        if (p.phase === 'busy') {
+          subBlock = `
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div style="font-size:13px;color:#CBE2FF;">${p.step}</div>
+              <button type="button" id="btnProbeCancel" class="kk-btn kk-btn-ghost" style="min-height:34px;padding:0 14px;font-size:13px;" data-tv-main>取消</button>
+            </div>
+          `;
+        } else if (p.result) {
+          const titleColor = stale ? 'var(--accent-amber)' : (p.result.ok ? 'var(--accent-green-fg)' : '#FFA09A');
+          const headline = stale ? '配置已更新，上次测试结果已过期' : p.result.headline;
+          const desc = stale ? `上次测的是「${p.result.target}」，建议点击“重新测试”确认当前配置。` : p.result.summary;
+          subBlock = `
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-hairline);">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                <div style="min-width:0;">
+                  <div style="font-size:${state.device === 'tv' ? '16.5px' : '14px'};font-weight:600;color:${titleColor};display:flex;align-items:center;gap:6px;">
+                    ${stale || !p.result.ok ? IC.alert : IC.check}<span>${headline}</span>
+                  </div>
+                  <div style="font-size:${state.device === 'tv' ? '14.5px' : '12.5px'};color:var(--text-secondary);margin-top:4px;line-height:1.5;">${desc}</div>
+                </div>
+                <button type="button" id="btnProbeDetail" style="flex:none;background:transparent;border:0;color:var(--accent-blue);font-size:12.5px;cursor:pointer;padding:2px 6px;display:inline-flex;align-items:center;gap:3px;">
+                  <span>${p.detailsOpen ? '收起' : '详情'}</span>
+                  <span style="display:inline-flex;transition:transform 180ms ease;transform:rotate(${p.detailsOpen ? '180deg' : '0deg'});">${IC.chevD}</span>
+                </button>
+              </div>
+              <div class="kk-accordion" data-open="${p.detailsOpen}">
+                <div class="kk-accordion-inner">
+                  <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(0,0,0,0.28);font-family:ui-monospace,monospace;font-size:12px;line-height:1.65;color:var(--text-secondary);white-space:pre-line;">${esc(p.result.trace)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="kk-hero-card" data-tone="${tone}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
+                <div style="width:42px;height:42px;border-radius:13px;background:var(--bg-raised);color:var(--accent-blue);display:inline-flex;align-items:center;justify-content:center;flex:none;">
+                  ${IC.signal}
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-size:${state.device === 'tv' ? '19px' : '16px'};font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                    ${esc(src.name)}
+                  </div>
+                  <div style="font-size:${state.device === 'tv' ? '15px' : '13px'};color:var(--text-secondary);margin-top:2px;">
+                    ${mode.title}${state.draft.streamMode === 'udpxy' ? ` · ${esc(state.draft.udpxy.trim() || '未填地址')}` : ''} · 抽查不会修改已保存配置
+                  </div>
+                </div>
+              </div>
+              <button type="button" id="btnProbeRun" class="kk-btn kk-btn-probe" data-phase="${btnPhase}" data-tv-main>${btnHtml}</button>
+            </div>
+            ${subBlock}
+          </div>
+        `;
+      }
+
+      // ---------- Tab 2: 画面与播放 ----------
+      function htmlPlayback() {
+        const core = getCore(state.draft.core);
+        const rend = getRender(state.draft.render);
+        const isIjk = state.draft.core === 'ijk';
+        const decOk = state.draft.core !== 'android';
+        const isTv = state.device === 'tv';
+
+        const decHint = isIjk
+          ? '默认兼容引擎支持完整硬件加速与低延迟音频控制。'
+          : state.draft.core === 'utv'
+          ? '流畅播控引擎支持高清与 4K 硬解；低延迟音频仅适用于默认引擎，你之前的设置已保留。'
+          : '系统原生引擎会自动选择最适合当前设备的解码器，以上开关已锁定并为你保留原偏好。';
+
+        return `
+          <h1 class="kk-page-title">画面与播放</h1>
+          <p class="kk-page-sub">日常保持默认即可；如遇黑屏、花屏、4K 卡顿或有画无声，可在此逐项排查。</p>
+
+          <div class="kk-eyebrow kk-eyebrow-first">播放引擎与硬件加速</div>
+          <div class="kk-card">
+            <button type="button" id="rowCore" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">
+                  <span>播放引擎</span>
+                  ${core.badge ? `<span class="kk-chip" data-tone="green">${core.badge}</span>` : ''}
+                </div>
+                <div class="kk-row-desc">${core.desc}</div>
+              </div>
+              <div class="kk-row-end">
+                <span class="kk-row-val" data-changed="${state.saved.core !== state.draft.core}">${core.title}</span>
+                ${IC.chevR}
+              </div>
+            </button>
+
+            <button type="button" id="rowH264" class="kk-row" data-interactive="${decOk}" data-disabled="${!decOk}" ${decOk ? 'data-tv-main' : ''}>
+              <div class="kk-row-body">
+                <div class="kk-row-title">
+                  <span>高清硬件解码</span>
+                  <span class="kk-chip">H.264</span>
+                </div>
+                <div class="kk-row-desc">常规 1080p 直播更省电流畅；若出现花屏或绿屏可关闭改用软解。</div>
+              </div>
+              <span class="kk-switch" role="switch" aria-checked="${state.draft.h264}" data-checked="${state.draft.h264}"></span>
+            </button>
+
+            <button type="button" id="rowHevc" class="kk-row" data-interactive="${decOk}" data-disabled="${!decOk}" ${decOk ? 'data-tv-main' : ''}>
+              <div class="kk-row-body">
+                <div class="kk-row-title">
+                  <span>4K 超清硬件解码</span>
+                  <span class="kk-chip">H.265 / HEVC</span>
+                </div>
+                <div class="kk-row-desc">观看 4K 频道建议开启；若老旧设备播 4K 黑屏可关闭。</div>
+              </div>
+              <span class="kk-switch" role="switch" aria-checked="${state.draft.hevc}" data-checked="${state.draft.hevc}"></span>
+            </button>
+          </div>
+          <div class="kk-footnote" data-tone="${decOk ? 'default' : 'accent'}">
+            <span style="flex:none;margin-top:2px;">${IC.info}</span>
+            <span>${decHint}</span>
+          </div>
+
+          <div class="kk-eyebrow">进阶排障</div>
+          <div class="kk-card">
+            <button type="button" id="rowAdvToggle" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">画面渲染与音频通道</div>
+                <div class="kk-row-desc">当前：${rend.title}（${rend.tech}）· 低延迟音频${state.draft.opensles ? '已开' : '已关'}</div>
+              </div>
+              <div class="kk-row-end" style="color:var(--accent-blue);">
+                <span>${state.advOpen ? '收起' : '展开'}</span>
+                <span style="display:inline-flex;transition:transform 200ms var(--ease-fluid);transform:rotate(${state.advOpen ? '180deg' : '0deg'});">${IC.chevD}</span>
+              </div>
+            </button>
+
+            <div class="kk-accordion" data-open="${state.advOpen}">
+              <div class="kk-accordion-inner">
+                <button type="button" id="rowRender" class="kk-row" data-interactive="true" style="border-top:1px solid var(--border-hairline);" ${state.advOpen ? 'data-tv-main' : ''}>
+                  <div class="kk-row-body">
+                    <div class="kk-row-title"><span>画面渲染方式</span><span class="kk-chip">${rend.tech}</span></div>
+                    <div class="kk-row-desc">${rend.desc}</div>
+                  </div>
+                  <div class="kk-row-end">
+                    <span class="kk-row-val" data-changed="${state.saved.render !== state.draft.render}">${rend.title}</span>
+                    ${IC.chevR}
+                  </div>
+                </button>
+
+                <button type="button" id="rowOpenSl" class="kk-row" data-interactive="${isIjk}" data-disabled="${!isIjk}" ${(state.advOpen && isIjk) ? 'data-tv-main' : ''}>
+                  <div class="kk-row-body">
+                    <div class="kk-row-title"><span>低延迟音频输出</span><span class="kk-chip">OpenSL ES</span></div>
+                    <div class="kk-row-desc">${isIjk ? '仅在部分电视盒子出现音画不同步或爆音时尝试开启。' : '仅适用于默认兼容引擎（IjkMediaPlayer）。'}</div>
+                  </div>
+                  <span class="kk-switch" role="switch" aria-checked="${state.draft.opensles}" data-checked="${state.draft.opensles}"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${isTv ? `
+            <div class="kk-eyebrow">电视启动</div>
+            <div class="kk-card">
+              <button type="button" id="rowAutoStart" class="kk-row" data-interactive="true" data-tv-main>
+                <div class="kk-row-body">
+                  <div class="kk-row-title">开机自动打开看看电视</div>
+                  <div class="kk-row-desc">电视或盒子通电开机后自动进入直播；Android 10 及以上系统需授权悬浮窗权限。</div>
+                </div>
+                <span class="kk-switch" role="switch" aria-checked="${state.draft.autoStart}" data-checked="${state.draft.autoStart}"></span>
+              </button>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      // ---------- Tab 3: 频道管理 ----------
+      function htmlChannels() {
+        const src = sourceMeta(state.draft);
+        const rangeOk = hasRangeToggle(state.draft);
+        const isTv = state.device === 'tv';
+        const srcChanged = state.saved.region !== state.draft.region || state.saved.provider !== state.draft.provider;
+
+        return `
+          <h1 class="kk-page-title">频道管理</h1>
+          <p class="kk-page-sub">选择家中宽带对应的地区节目源，或导入、共享与备份频道列表。</p>
+
+          <div class="kk-eyebrow kk-eyebrow-first">节目源与范围</div>
+          <div class="kk-card">
+            <button type="button" id="rowChSrc" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">地区与运营商节目源</div>
+                <div class="kk-row-desc">预览包含 ${src.count} 个频道 · 保存并应用后刷新主频道表</div>
+              </div>
+              <div class="kk-row-end">
+                <span class="kk-row-val" data-changed="${srcChanged}">${esc(src.name)}</span>
+                ${IC.chevR}
+              </div>
+            </button>
+
+            <button type="button" id="rowAllCh" class="kk-row" data-interactive="${rangeOk}" data-disabled="${!rangeOk}" ${rangeOk ? 'data-tv-main' : ''}>
+              <div class="kk-row-body">
+                <div class="kk-row-title">显示标清及历史频道</div>
+                <div class="kk-row-desc">${rangeNote(state.draft)}</div>
+              </div>
+              <span class="kk-switch" role="switch" aria-checked="${state.draft.includeAll}" data-checked="${state.draft.includeAll}"></span>
+            </button>
+          </div>
+          <div class="kk-footnote">
+            <span style="flex:none;margin-top:2px;">${IC.info}</span>
+            <span>频道数量不代表全部可播；更换节目源后，可在「网络连接」一键测试连通性。</span>
+          </div>
+
+          <div class="kk-eyebrow">自定义与备份</div>
+          <div class="kk-card">
+            <button type="button" id="rowM3u" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">导入自定义 M3U 列表</div>
+                <div class="kk-row-desc">${isTv ? '优先扫描 U 盘与本机 M3U 文件，免去遥控器输入' : '选择本地文件或粘贴文本，格式校验通过后暂存'}</div>
+              </div>
+              <div class="kk-row-end">${IC.chevR}</div>
+            </button>
+
+            <button type="button" id="rowShared" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">共享频道列表</div>
+                <div class="kk-row-desc">浏览同城共享源，或将当前已验证可用的列表分享给他人</div>
+              </div>
+              <div class="kk-row-end">${IC.chevR}</div>
+            </button>
+
+            <button type="button" id="rowExport" class="kk-row" data-interactive="true" data-tv-main>
+              <div class="kk-row-body">
+                <div class="kk-row-title">导出当前已生效列表</div>
+                <div class="kk-row-desc">导出正在使用的「${esc(sourceMeta(state.saved).name)}」（不含未保存修改）</div>
+              </div>
+              <div class="kk-row-end">${IC.chevR}</div>
+            </button>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 事件绑定（无跳动局部更新 + 完整草稿流）
+      // =========================================================================
+      function bindMain(tabId) {
+        if (tabId === 'network') {
+          bindProbeEvents();
+          document.getElementById('rowNetSrc')?.addEventListener('click', () => openSourceSheet(state.draft.region));
+          document.getElementById('rowAccessMode')?.addEventListener('click', openModeSheet);
+          document.getElementById('btnFillExample')?.addEventListener('click', () => {
+            state.draft.udpxy = '192.168.2.1:8012';
+            onMutate();
+            toast('已填入示例转发地址');
+          });
+          const inp = document.getElementById('inUdpxy');
+          if (inp) {
+            inp.addEventListener('input', (e) => {
+              state.draft.udpxy = e.target.value;
+              const err = checkUdpxy(state.draft.udpxy);
+              document.getElementById('udpxyWrap')?.setAttribute('data-invalid', String(Boolean(err)));
+              const hint = document.getElementById('udpxyHint');
+              if (hint) {
+                hint.style.color = err ? 'var(--accent-red)' : 'var(--text-secondary)';
+                hint.textContent = err || '仅转发组播（RTP / UDP）频道；HTTP 与 HLS 频道自动按原地址播放。';
+              }
+              renderHeader(); renderSidebar(); renderDockBar(); renderDiff();
+              const host = document.getElementById('probeHeroHost');
+              if (host) { host.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+            });
+            inp.addEventListener('focus', () => { if (state.device === 'tv') { state.tv.editing = true; renderTvLegend(); } });
+            inp.addEventListener('blur', () => { if (state.device === 'tv') { state.tv.editing = false; renderTvLegend(); } });
+          }
+        }
+        if (tabId === 'playback') {
+          document.getElementById('rowCore')?.addEventListener('click', openCoreSheet);
+          document.getElementById('rowH264')?.addEventListener('click', () => { if (state.draft.core !== 'android') { state.draft.h264 = !state.draft.h264; onMutate(); } });
+          document.getElementById('rowHevc')?.addEventListener('click', () => { if (state.draft.core !== 'android') { state.draft.hevc = !state.draft.hevc; onMutate(); } });
+          document.getElementById('rowAdvToggle')?.addEventListener('click', () => { state.advOpen = !state.advOpen; renderMain(false); paintTvFocus(); });
+          document.getElementById('rowRender')?.addEventListener('click', openRenderSheet);
+          document.getElementById('rowOpenSl')?.addEventListener('click', () => { if (state.draft.core === 'ijk') { state.draft.opensles = !state.draft.opensles; onMutate(); } });
+          document.getElementById('rowAutoStart')?.addEventListener('click', () => { state.draft.autoStart = !state.draft.autoStart; onMutate(); });
+        }
+        if (tabId === 'channels') {
+          document.getElementById('rowChSrc')?.addEventListener('click', () => openSourceSheet(state.draft.region));
+          document.getElementById('rowAllCh')?.addEventListener('click', () => { if (hasRangeToggle(state.draft)) { state.draft.includeAll = !state.draft.includeAll; onMutate(); } });
+          document.getElementById('rowM3u')?.addEventListener('click', openM3uSheet);
+          document.getElementById('rowShared')?.addEventListener('click', openSharedSheet);
+          document.getElementById('rowExport')?.addEventListener('click', () => toast(`已导出已生效列表「${sourceMeta(state.saved).name}.m3u」`));
+        }
+      }
+
+      function bindProbeEvents() {
+        document.getElementById('btnProbeRun')?.addEventListener('click', runProbe);
+        document.getElementById('btnProbeCancel')?.addEventListener('click', () => {
+          state.probe.run++; state.probe.phase = 'idle';
+          const h = document.getElementById('probeHeroHost'); if (h) { h.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+          paintTvFocus(); toast('已取消连通性测试');
+        });
+        document.getElementById('btnProbeDetail')?.addEventListener('click', () => {
+          state.probe.detailsOpen = !state.probe.detailsOpen;
+          const h = document.getElementById('probeHeroHost'); if (h) { h.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+          paintTvFocus();
+        });
+      }
+
+      function runProbe() {
+        if (state.probe.phase === 'busy') return;
+        if (state.draft.streamMode === 'udpxy') {
+          const err = checkUdpxy(state.draft.udpxy);
+          if (err) {
+            state.probe.phase = 'err'; state.probe.snap = probeSnap(state.draft);
+            state.probe.result = { ok: false, target: `${sourceMeta(state.draft).name} · 路由器转发`, headline: '无法开始测试：转发地址格式不正确', summary: err, trace: `输入地址：${state.draft.udpxy || '(空)'}\n正确示例：192.168.2.1:8012` };
+            const h = document.getElementById('probeHeroHost'); if (h) { h.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+            return;
+          }
+        }
+        const rid = ++state.probe.run;
+        const sk = probeSnap(state.draft);
+        const src = sourceMeta(state.draft), mode = getMode(state.draft.streamMode);
+        state.probe.phase = 'busy'; state.probe.step = '1/2 · 正在连接当前网络通道…'; state.probe.detailsOpen = false;
+        const h1 = document.getElementById('probeHeroHost'); if (h1) { h1.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+        if (state.device === 'tv') {
+          const ci = getZoneEls('main').findIndex(el => el.id === 'btnProbeCancel');
+          if (ci >= 0) { state.tv.zone = 'main'; state.tv.index = ci; paintTvFocus(); }
+        }
+        setTimeout(() => {
+          if (state.probe.run !== rid) return;
+          state.probe.step = '2/2 · 正在抽查频道视频流（CCTV-1 综合）…';
+          const h2 = document.getElementById('probeHeroHost'); if (h2) { h2.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+          paintTvFocus();
+        }, 680);
+        setTimeout(() => {
+          if (state.probe.run !== rid) return;
+          const fail = state.draft.streamMode === 'direct_rtp';
+          state.probe.phase = fail ? 'err' : 'ok'; state.probe.snap = sk;
+          state.probe.result = fail
+            ? { ok: false, target: `${src.name} · ${mode.title}`, headline: '未收到直播视频流', summary: '当前网络可能不支持组播直连。建议切换为「路由器转发」或「应用内直收」再试。', trace: `节目源：${src.name}\n接入方式：${mode.title} (${mode.tech})\n抽查 CCTV-1 综合：4000ms 超时未收到 IGMP 组播包\n说明：测试不会改动已保存设置。` }
+            : { ok: true, target: `${src.name} · ${mode.title}`, headline: '已连通 · 抽查到有效视频流', summary: '首台抽查响应约 0.34 秒。如需切换到此配置，点击底部「保存并应用」即可生效。', trace: `节目源：${src.name}\n接入方式：${mode.title}${state.draft.streamMode === 'udpxy' ? ' (' + state.draft.udpxy.trim() + ')' : ''}\n抽查 CCTV-1 综合：HTTP 200 · 收到有效 MPEG-TS 媒体包 (340ms)\n说明：仅抽查连通性，不代表全部频道可播。` };
+          const h3 = document.getElementById('probeHeroHost'); if (h3) { h3.innerHTML = htmlProbeHero(); bindProbeEvents(); }
+          paintTvFocus();
+        }, 1520);
+      }
+
+      // =========================================================================
+      // 二级精雕选择面板
+      // =========================================================================
+      function openModeSheet() {
+        openSheet({
+          title: '选择组播接入方式',
+          sub: '大多数家庭无线网络推荐使用「路由器转发」。',
+          items: ACCESS_MODES.map(m => ({
+            title: m.title, tag: m.tech, badge: m.badge, desc: m.desc, selected: state.draft.streamMode === m.id,
+            onPick: () => { state.draft.streamMode = m.id; closeSheet(); onMutate(); }
+          }))
+        });
+      }
+
+      function openCoreSheet() {
+        openSheet({
+          title: '选择播放引擎',
+          sub: '切换引擎不会清除你之前保存的硬件解码偏好。',
+          items: CORES.map(c => ({
+            title: c.title, tag: c.tech, badge: c.badge, desc: c.desc, selected: state.draft.core === c.id,
+            onPick: () => { state.draft.core = c.id; closeSheet(); onMutate(); }
+          }))
+        });
+      }
+
+      function openRenderSheet() {
+        openSheet({
+          title: '选择画面渲染方式',
+          sub: '如直播画面正常，保持默认的「性能优先」即可。',
+          items: RENDERS.map(r => ({
+            title: r.title, tag: r.tech, badge: r.badge, desc: r.desc, selected: state.draft.render === r.id,
+            onPick: () => { state.draft.render = r.id; closeSheet(); onMutate(); }
+          }))
+        });
+      }
+
+      function openSourceSheet(regId) {
+        const reg = getRegion(regId);
+        const rows = [
+          { id: 'unicom', title: `${reg.name}联通 IPTV`, count: reg.list.unicom || 0 },
+          { id: 'mobile', title: `${reg.name}移动 IPTV`, count: reg.list.mobile || 0 },
+          { id: 'telecom', title: `${reg.name}电信 IPTV`, count: reg.list.telecom || 0 }
+        ];
+        if (reg.id === 'beijing') rows.push({ id: 'merged', title: '北京三网聚合', count: 310, desc: '同时汇总北京联通、移动与电信内置清单' });
+        rows.push({ id: 'custom', title: '自定义 M3U 列表', count: state.draft.customCount, desc: `已载入：${state.draft.customName}` });
+
+        openSheet({
+          title: '选择节目源',
+          sub: state.device === 'tv' ? '按左右方向键切换省份，上下键选择宽带运营商。' : '先点上方省份，再选家中对应的宽带运营商。',
+          regions: { current: regId, onSwitch: (nextReg) => openSourceSheet(nextReg) },
+          items: rows.map(r => ({
+            title: r.title,
+            desc: r.count === 0 ? '该省此运营商暂未收录内置源，可导入自定义 M3U' : (r.desc || `内置约 ${r.count} 个频道`),
+            disabled: r.count === 0,
+            selected: r.id === 'custom' ? state.draft.provider === 'custom' : (state.draft.region === reg.id && state.draft.provider === r.id),
+            onPick: () => { if (r.id !== 'custom') state.draft.region = reg.id; state.draft.provider = r.id; closeSheet(); onMutate(); }
+          }))
+        });
+      }
+
+      function openM3uSheet() {
+        const isTv = state.device === 'tv';
+        openSheet({
+          title: '导入自定义 M3U 列表',
+          sub: isTv ? '电视端优先扫描 U 盘与本机存储中的 M3U 文件。' : '选择文件或粘贴内容，校验通过后写入草稿。',
+          items: isTv
+            ? [
+                { title: '/USB/客厅联通4K.m3u', tag: '68 个频道', badge: 'U 盘发现', desc: '更新于今天 20:15 · 格式已校验有效', onPick: () => { state.draft.provider = 'custom'; state.draft.customName = '客厅联通4K.m3u'; state.draft.customCount = 68; closeSheet(); onMutate(); toast('已暂存「客厅联通4K.m3u」'); } },
+                { title: '/Download/家庭备份.m3u', tag: '42 个频道', desc: '本机存储 · 更新于昨天 19:40', onPick: () => { state.draft.provider = 'custom'; state.draft.customName = '家庭备份.m3u'; state.draft.customCount = 42; closeSheet(); onMutate(); toast('已暂存「家庭备份.m3u」'); } }
+              ]
+            : [
+                { title: '从手机 / 平板选择 .m3u 文件', badge: '推荐', desc: '导入后自动检查语法并统计有效频道数', onPick: () => { state.draft.provider = 'custom'; state.draft.customName = '客厅精选.m3u'; state.draft.customCount = 42; closeSheet(); onMutate(); toast('已校验并暂存「客厅精选.m3u」'); } },
+                { title: '粘贴 M3U 文本内容', desc: '直接粘贴列表文本，校验通过后再暂存到当前设置', onPick: () => { state.draft.provider = 'custom'; state.draft.customName = '粘贴列表.m3u'; state.draft.customCount = 24; closeSheet(); onMutate(); toast('已校验并暂存 24 个频道'); } }
+              ]
+        });
+      }
+
+      function openSharedSheet() {
+        openSheet({
+          title: '共享频道列表',
+          sub: '选择后将暂存为草稿，应用前不会覆盖正在播放的列表。',
+          items: [
+            { title: '北京联通 4K 精选共享源', tag: '86 个频道', selected: state.draft.provider === 'shared' && state.draft.sharedName === '北京联通 4K 精选共享源', desc: '含央视高清、主流卫视及 4K 超清，已剔除失效台', onPick: () => { state.draft.provider = 'shared'; state.draft.sharedName = '北京联通 4K 精选共享源'; state.draft.sharedCount = 86; closeSheet(); onMutate(); } },
+            { title: '华北家庭常用精选', tag: '118 个频道', selected: state.draft.provider === 'shared' && state.draft.sharedName === '华北家庭常用精选', desc: '包含央视全套、卫视频道与少儿纪实', onPick: () => { state.draft.provider = 'shared'; state.draft.sharedName = '华北家庭常用精选'; state.draft.sharedCount = 118; closeSheet(); onMutate(); } }
+          ]
+        });
+      }
+
+      function openAboutSheet() {
+        openSheet({
+          title: '关于与开源许可',
+          sub: '看看电视（KanKan TV）· 本地设置仅保存在本机。',
+          items: [
+            { title: 'IjkMediaPlayer', tag: 'LGPL-2.1+', desc: '核心音视频解码播放引擎', onPick: closeSheet },
+            { title: 'Media3 / ExoPlayer', tag: 'Apache-2.0', desc: '流畅播控引擎底层框架', onPick: closeSheet },
+            { title: 'AndroidLiquidGlassView', tag: 'MIT', desc: '首页播放态玻璃效果开源组件', onPick: closeSheet }
+          ]
+        });
+      }
+
+      function openSheet(cfg) {
+        state.sheet = cfg;
+        const regBar = cfg.regions ? `
+          <div class="kk-region-bar">
+            ${REGIONS.map(r => `<button type="button" class="kk-region-pill" data-reg="${r.id}" data-active="${r.id === cfg.regions.current}">${r.name}</button>`).join('')}
+          </div>
+        ` : '';
+
+        sheetEl.innerHTML = `
+          <div class="kk-sheet-head">
+            <div style="min-width:0;">
+              <div style="font-size:${state.device === 'tv' ? '20px' : '16.5px'};font-weight:600;">${cfg.title}</div>
+              ${cfg.sub ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px;">${cfg.sub}</div>` : ''}
+            </div>
+            <button type="button" id="shClose" class="kk-btn kk-btn-ghost" style="min-height:34px;width:34px;padding:0;" aria-label="关闭">${IC.close}</button>
+          </div>
+          ${regBar}
+          <div class="kk-sheet-body">
+            ${cfg.items.map((it, i) => `
+              <button type="button" class="kk-opt-card" data-sh-opt="${i}" data-selected="${Boolean(it.selected)}" data-disabled="${Boolean(it.disabled)}" ${it.disabled ? '' : 'data-tv-sheet'}>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:${state.device === 'tv' ? '18px' : '15px'};font-weight:500;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:${it.danger ? 'var(--accent-red)' : 'inherit'};">
+                    <span>${esc(it.title)}</span>
+                    ${it.badge ? `<span class="kk-chip" data-tone="green">${it.badge}</span>` : ''}
+                    ${it.tag ? `<span class="kk-chip">${esc(it.tag)}</span>` : ''}
+                  </div>
+                  ${it.desc ? `<div class="kk-row-desc" style="margin-top:3px;">${esc(it.desc)}</div>` : ''}
+                </div>
+                <span style="flex:none;color:var(--accent-blue);opacity:${it.selected ? '1' : '0'};display:inline-flex;">${IC.check}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        sheetMaskEl.dataset.open = 'true';
+        sheetMaskEl.setAttribute('aria-hidden', 'false');
+
+        document.getElementById('shClose')?.addEventListener('click', closeSheet);
+        sheetEl.querySelectorAll('[data-reg]').forEach(b => b.addEventListener('click', () => cfg.regions.onSwitch(b.dataset.reg)));
+        sheetEl.querySelectorAll('[data-sh-opt]').forEach(b => b.addEventListener('click', () => {
+          const item = cfg.items[Number(b.dataset.shOpt)];
+          if (item && !item.disabled) item.onPick();
+        }));
+
+        if (state.device === 'tv') {
+          if (!state.tv.returnTo) state.tv.returnTo = { zone: state.tv.zone, index: state.tv.index };
+          state.tv.zone = 'sheet';
+          const els = getZoneEls('sheet');
+          const sel = els.findIndex(el => el.dataset.selected === 'true');
+          state.tv.index = sel >= 0 ? sel : 0;
+          paintTvFocus();
+        }
+      }
+
+      function closeSheet() {
+        state.sheet = null;
+        sheetMaskEl.dataset.open = 'false';
+        sheetMaskEl.setAttribute('aria-hidden', 'true');
+        if (state.device === 'tv' && state.tv.returnTo) {
+          state.tv.zone = state.tv.returnTo.zone;
+          state.tv.index = state.tv.returnTo.index;
+          state.tv.returnTo = null;
+          paintTvFocus();
+        }
+      }
+
+      // =========================================================================
+      // 草稿变更、应用与退出保护
+      // =========================================================================
+      function onMutate() {
+        state.savePhase = 'idle';
+        renderAll(false);
+      }
+
+      function switchTab(idx, opts = {}) {
+        if (idx === state.tab && !(state.device === 'pad-split' && opts.enterSplit)) return;
+        state.prevTab = state.tab;
+        state.tab = idx;
+        state.diffOpen = false;
+        if (state.device === 'pad-split' && opts.enterSplit) state.split = 'detail';
+        renderAll(true);
+      }
+
+      function applyChanges() {
+        const chg = getChanges();
+        if (!chg.length || state.savePhase === 'applying') return;
+        if (state.draft.streamMode === 'udpxy') {
+          const err = checkUdpxy(state.draft.udpxy);
+          if (err) {
+            state.tab = 0;
+            if (state.device === 'pad-split') state.split = 'detail';
+            renderAll(true);
+            toast(`保存前请修正：${err}`);
+            return;
+          }
+        }
+        state.diffOpen = false;
+        state.savePhase = 'applying';
+        renderHeader(); renderDockBar(); renderDiff();
+
+        setTimeout(() => {
+          state.saved = { ...state.draft };
+          state.savePhase = 'applied';
+          renderAll(false);
+          setTimeout(() => {
+            if (state.savePhase === 'applied') {
+              state.savePhase = 'idle';
+              renderHeader(); renderDockBar();
+            }
+          }, 1500);
+        }, 460);
+      }
+
+      function tryExit() {
+        state.diffOpen = false; renderDiff();
+        const chg = getChanges();
+        if (!chg.length) { toast('已返回直播画面'); return; }
+        openSheet({
+          title: '有修改尚未应用',
+          sub: `你修改了 ${chg.length} 项配置，离开前请选择处理方式。`,
+          items: [
+            { title: '继续编辑', badge: '默认', desc: '留在设置页，保留刚才修改。', onPick: closeSheet },
+            { title: '保存并应用', desc: '应用本次修改并返回观看直播。', onPick: () => { closeSheet(); applyChanges(); } },
+            { title: '放弃修改', danger: true, desc: '丢弃未保存修改，保持原配置不变。', onPick: () => { state.draft = { ...state.saved }; closeSheet(); renderAll(false); toast('已放弃未保存修改'); } }
+          ]
+        });
+      }
+
+      // =========================================================================
+      // TV 遥控器完整焦点引擎
+      // =========================================================================
+      function getZoneEls(zone) {
+        if (zone === 'nav') return Array.from(sidebarEl.querySelectorAll('[data-tv-nav]'));
+        if (zone === 'main') return Array.from(mainEl.querySelectorAll('[data-tv-main]'));
+        if (zone === 'dock') return Array.from(dockBarEl.querySelectorAll('[data-tv-dock]')).filter(el => !el.disabled);
+        if (zone === 'sheet') return Array.from(sheetEl.querySelectorAll('[data-tv-sheet]'));
+        return [];
+      }
+
+      function paintTvFocus() {
+        shellEl.querySelectorAll('[data-tv-focus="true"]').forEach(el => el.removeAttribute('data-tv-focus'));
+        const pill = document.getElementById('navPill');
+        if (pill) pill.style.opacity = '1';
+        if (state.device !== 'tv') return;
+        const list = getZoneEls(state.tv.zone);
+        if (!list.length) return;
+        state.tv.index = Math.max(0, Math.min(list.length - 1, state.tv.index));
+        const target = list[state.tv.index];
+        target.setAttribute('data-tv-focus', 'true');
+        if (pill && state.tv.zone === 'nav' && state.tv.index === state.tab) {
+          pill.style.opacity = '0';
+        }
+        target.scrollIntoView({ block: 'nearest', behavior: studioEl.dataset.reduceMotion === 'true' ? 'auto' : 'smooth' });
+        renderTvLegend();
+      }
+
+      function handleRemote(key) {
+        if (state.device !== 'tv') return;
+        if (state.tv.editing) {
+          if (key === 'Escape' || key === 'Enter') { document.getElementById('inUdpxy')?.blur(); state.tv.editing = false; paintTvFocus(); }
+          return;
+        }
+        if (state.sheet) {
+          const list = getZoneEls('sheet');
+          if (key === 'Escape') { closeSheet(); return; }
+          if (state.sheet.regions && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+            const idx = REGIONS.findIndex(r => r.id === state.sheet.regions.current);
+            const next = Math.max(0, Math.min(REGIONS.length - 1, idx + (key === 'ArrowRight' ? 1 : -1)));
+            if (next !== idx) state.sheet.regions.onSwitch(REGIONS[next].id);
+            return;
+          }
+          if (key === 'ArrowDown') state.tv.index = Math.min(list.length - 1, state.tv.index + 1);
+          else if (key === 'ArrowUp') state.tv.index = Math.max(0, state.tv.index - 1);
+          else if (key === 'Enter') { list[state.tv.index]?.click(); return; }
+          paintTvFocus(); return;
+        }
+        if (key === 'Escape') { tryExit(); return; }
+        const z = state.tv.zone, list = getZoneEls(z);
+
+        if (z === 'nav') {
+          if (key === 'ArrowDown') state.tv.index = Math.min(list.length - 1, state.tv.index + 1);
+          else if (key === 'ArrowUp') state.tv.index = Math.max(0, state.tv.index - 1);
+          else if (key === 'Enter') { list[state.tv.index]?.click(); return; }
+          else if (key === 'ArrowRight') {
+            if (state.tv.index < TABS.length) switchTab(state.tv.index);
+            if (getZoneEls('main').length) { state.tv.zone = 'main'; state.tv.index = 0; }
+          }
+        } else if (z === 'main') {
+          if (key === 'ArrowDown') {
+            if (state.tv.index < list.length - 1) state.tv.index++;
+            else if (getZoneEls('dock').length) { state.tv.zone = 'dock'; state.tv.index = getZoneEls('dock').length - 1; }
+          } else if (key === 'ArrowUp') state.tv.index = Math.max(0, state.tv.index - 1);
+          else if (key === 'ArrowLeft') { state.tv.zone = 'nav'; state.tv.index = state.tab; }
+          else if (key === 'Enter') {
+            const el = list[state.tv.index];
+            if (el?.tagName === 'INPUT') { el.focus(); state.tv.editing = true; renderTvLegend(); return; }
+            el?.click(); return;
+          }
+        } else if (z === 'dock') {
+          if (key === 'ArrowUp') { state.tv.zone = 'main'; state.tv.index = Math.max(0, getZoneEls('main').length - 1); }
+          else if (key === 'ArrowLeft') state.tv.index = Math.max(0, state.tv.index - 1);
+          else if (key === 'ArrowRight') state.tv.index = Math.min(list.length - 1, state.tv.index + 1);
+          else if (key === 'Enter') { list[state.tv.index]?.click(); return; }
+        }
+        paintTvFocus();
+      }
+
+      // =========================================================================
+      // 整体同步与顶栏事件
+      // =========================================================================
+      function renderAll(animate = false) {
+        studioEl.dataset.device = state.device;
+        shellEl.dataset.device = state.device;
+        shellEl.dataset.split = state.split;
+        remoteStripEl.dataset.show = String(state.device === 'tv');
+
+        document.querySelectorAll('[data-dev-btn]').forEach(btn => {
+          const on = btn.dataset.devBtn === state.device;
+          btn.setAttribute('aria-selected', String(on));
+        });
+
+        renderHeader();
+        renderSidebar();
+        renderMain(animate);
+        renderDockBar();
+        renderTvLegend();
+        renderDiff();
+        paintTvFocus();
+      }
+
+      document.querySelectorAll('[data-dev-btn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.device = btn.dataset.devBtn;
+          state.diffOpen = false;
+          if (state.device === 'pad-split') state.split = 'list';
+          if (state.device === 'tv') {
+            const mainCount = getZoneEls('main').length;
+            const preferred = state.tab === 0 ? 1 : 0;
+            state.tv = { zone: mainCount > preferred ? 'main' : 'nav', index: mainCount > preferred ? preferred : state.tab, editing: false, returnTo: null };
+          }
+          renderAll(false);
+          requestAnimationFrame(moveNavPill);
+        });
+      });
+
+      const motionBtn = document.getElementById('btnMotion');
+      motionBtn.addEventListener('click', () => {
+        const next = studioEl.dataset.reduceMotion !== 'true';
+        studioEl.dataset.reduceMotion = String(next);
+        motionBtn.textContent = `减少动态：${next ? '开' : '关'}`;
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.saved = { ...BASE_SETTINGS };
+        state.draft = { ...BASE_SETTINGS };
+        state.tab = 0; state.split = 'list'; state.advOpen = false; state.savePhase = 'idle';
+        state.probe = { phase: 'idle', run: state.probe.run + 1, step: '', result: null, detailsOpen: false, snap: '' };
+        state.diffOpen = false;
+        closeSheet();
+        renderAll(false);
+        toast('已恢复初始状态');
+      });
+
+      sheetMaskEl.addEventListener('click', (e) => { if (e.target === sheetMaskEl) closeSheet(); });
+      remoteStripEl.querySelectorAll('[data-rk]').forEach(b => b.addEventListener('click', () => handleRemote(b.dataset.rk)));
+
+      window.addEventListener('keydown', (e) => {
+        if (state.device !== 'tv') return;
+        const ks = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];
+        if (!ks.includes(e.key)) return;
+        if (state.tv.editing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+        if (document.activeElement?.tagName === 'INPUT' && !['Escape', 'Enter'].includes(e.key)) return;
+        e.preventDefault();
+        handleRemote(e.key);
+      });
+
+      window.addEventListener('resize', () => requestAnimationFrame(moveNavPill));
+
+      renderAll(false);
+    })();
+  </script>
+</body>
+</html>
