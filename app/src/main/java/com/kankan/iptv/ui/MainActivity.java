@@ -95,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean playbackFailed;
     private boolean channelSwitchPending;
     private AlertDialog diagnosticsDialog;
+    private View diagnosticsContent;
     private TextView diagnosticsText;
     private LinearLayout loadingOverlay;
     private TextView tvLoadingHint;
@@ -306,6 +307,7 @@ public class MainActivity extends AppCompatActivity {
             loadingOverlay.setVisibility(View.GONE);
             showPreviewBackdrop(true);
             ((TextView) findViewById(R.id.tv_playback_status)).setText("请先选择适合当前网络的节目源");
+            updatePhoneEmptyStateUi();
             if (getIntent() == null || !Intent.ACTION_VIEW.equals(getIntent().getAction())) {
                 if (startupIntro == null) sourceNetworkController.showWelcome();
                 else startupIntro.whenFinished(() -> sourceNetworkController.showWelcome());
@@ -552,10 +554,46 @@ public class MainActivity extends AppCompatActivity {
             videoGlass = new VideoGlass(videoView, findViewById(R.id.preview_backdrop), findViewById(R.id.glass_top_bar),
                     findViewById(R.id.glass_player_bar), drawerPanel);
         }
+        for (View overlayPanel : new View[]{
+                loadingOverlay, tvNumberInputOsd, ivPauseIcon, tvCatchupSpeedBadge,
+                findViewById(R.id.timeshift_bar_card), findViewById(R.id.timeshift_thumbnail_container)
+        }) {
+            if (overlayPanel != null) videoGlass.addPanel(overlayPanel, false);
+        }
+        drawerPanel.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+            if (videoGlass != null && newFocus != null && drawerPanel.getVisibility() == View.VISIBLE) {
+                View cur = newFocus;
+                while (cur != null) {
+                    if (cur == drawerPanel) {
+                        videoGlass.focus(newFocus);
+                        break;
+                    }
+                    cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+                }
+            }
+        });
+        if (DeviceUi.isPhone(this)) {
+            View emptyTap = (View) tvOsdChannelName.getParent();
+            if (emptyTap != null) {
+                emptyTap.setOnClickListener(v -> {
+                    if (currentChannel == null && sourceNetworkController != null) {
+                        sourceNetworkController.showWelcome();
+                    }
+                });
+            }
+        }
         setupButtonFocusEffects();
     }
 
+    boolean isSettingsModalOpen() {
+        return activeSettingsDialog != null && activeSettingsDialog.isShowing();
+    }
+
     void bindDialogGlass(View panel) {
+        if (isSettingsModalOpen()) {
+            panel.setBackgroundResource(R.drawable.bg_settings_sheet);
+            return;
+        }
         if (videoGlass == null) return;
         videoGlass.addPanel(panel, true);
         panel.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -750,7 +788,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean onSingleTapConfirmed(MotionEvent e) {
                 if (DeviceUi.isPhone(MainActivity.this)
                         && findViewById(R.id.phone_more_menu).getVisibility() == View.VISIBLE) {
-                    findViewById(R.id.phone_more_menu).setVisibility(View.GONE);
+                    setPhoneMoreMenuVisible(false);
                     scheduleHideHud();
                 } else if (drawerPanel.getVisibility() == View.VISIBLE) {
                     closeChannelDrawer();
@@ -1336,14 +1374,19 @@ public class MainActivity extends AppCompatActivity {
         tvOsdChannelName.setText(ch.getDisplayName());
         String resTag = ch.getResolutionTag();
         tvOsdResolutionBadge.setText(resTag);
+        tvOsdResolutionBadge.setVisibility(TextUtils.isEmpty(resTag) ? View.GONE : View.VISIBLE);
         if ("4K".equals(resTag)) {
             tvOsdResolutionBadge.setBackgroundResource(R.drawable.bg_res_badge_4k);
+            tvOsdResolutionBadge.setTextColor(android.graphics.Color.parseColor("#FDE68A"));
         } else if ("高清".equals(resTag)) {
             tvOsdResolutionBadge.setBackgroundResource(R.drawable.bg_res_badge_hd);
+            tvOsdResolutionBadge.setTextColor(android.graphics.Color.parseColor("#DBEAFE"));
         } else {
             tvOsdResolutionBadge.setBackgroundResource(R.drawable.bg_res_badge_sd);
+            tvOsdResolutionBadge.setTextColor(android.graphics.Color.parseColor("#CBD5E1"));
         }
         tvOsdGroupName.setText(TextUtils.join(" / ", ch.getGroups()));
+        updatePhoneEmptyStateUi();
 
         if (!ch.isMulticastStream()) {
             tvOsdStreamUrl.setText("HTTP/HLS 单播源: " + ch.getRawUrl());
@@ -1400,8 +1443,10 @@ public class MainActivity extends AppCompatActivity {
     private void updateFavoriteButtonText() {
         if (DeviceUi.isPhone(this)) {
             boolean favorite = currentChannel != null && currentChannel.isFavorite();
-            btnFavoriteChannel.setText(favorite ? "★" : "☆");
-            btnFavoriteChannel.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            btnFavoriteChannel.setText("");
+            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(btnFavoriteChannel, null);
+            btnFavoriteChannel.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    favorite ? R.drawable.ic_phone_star_filled : R.drawable.ic_phone_star_outline, 0, 0, 0);
             btnFavoriteChannel.setContentDescription(favorite ? "取消收藏当前频道" : "收藏当前频道");
             return;
         }
@@ -1471,8 +1516,18 @@ public class MainActivity extends AppCompatActivity {
 
     private void openChannelDrawerAndFocus() {
         if (DeviceUi.isPhone(this)) {
-            findViewById(R.id.phone_more_menu).setVisibility(View.GONE);
+            setPhoneMoreMenuVisible(false);
             drawerPanel.setVisibility(View.VISIBLE);
+            if (SettingsFocusAnimator.animatorsEnabled(this)) {
+                drawerPanel.animate().cancel();
+                drawerPanel.setTranslationX(-dp(24));
+                drawerPanel.setAlpha(0f);
+                drawerPanel.animate().translationX(0f).alpha(1f).setDuration(220)
+                        .setInterpolator(SettingsFocusAnimator.fluidInterpolator()).start();
+            } else {
+                drawerPanel.setTranslationX(0f);
+                drawerPanel.setAlpha(1f);
+            }
             hudOverlay.setVisibility(View.VISIBLE);
             AdaptivePlayerLayout.updateDrawer(findViewById(R.id.root_container));
             scrollChannelListToCenter(channelAdapter.getPlayingChannelIndex());
@@ -1483,9 +1538,15 @@ public class MainActivity extends AppCompatActivity {
             hudOverlay.setVisibility(View.GONE);
         }
         drawerPanel.setVisibility(View.VISIBLE);
-        drawerPanel.setTranslationX(-dp(24));
-        drawerPanel.setAlpha(0f);
-        drawerPanel.animate().translationX(0).alpha(1f).setDuration(220).start();
+        if (SettingsFocusAnimator.animatorsEnabled(this)) {
+            drawerPanel.setTranslationX(-dp(24));
+            drawerPanel.setAlpha(0f);
+            drawerPanel.animate().translationX(0).alpha(1f).setDuration(220)
+                    .setInterpolator(SettingsFocusAnimator.fluidInterpolator()).start();
+        } else {
+            drawerPanel.setTranslationX(0f);
+            drawerPanel.setAlpha(1f);
+        }
         hudOverlay.setVisibility(View.GONE);
         drawerFocusOnCategories = false;
         updateHudButtonsVisualState();
@@ -1793,6 +1854,68 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tv_waiting_state)).setText(playbackFailed
                 ? R.string.waiting_unavailable : currentChannel == null
                 ? R.string.waiting_for_source : R.string.waiting_for_picture);
+        updatePhoneEmptyStateUi();
+    }
+
+    private void updatePhoneEmptyStateUi() {
+        if (!DeviceUi.isPhone(this)) return;
+        View statusView = findViewById(R.id.tv_playback_status);
+        View moreMenu = findViewById(R.id.phone_more_menu);
+        boolean moreOpen = moreMenu != null && moreMenu.getVisibility() == View.VISIBLE;
+        boolean emptyIdle = currentChannel == null && !playbackFailed && !settings.hasChosenSource();
+        if (statusView != null) {
+            statusView.setAlpha((emptyIdle || moreOpen) ? 0f : 1f);
+        }
+        if (emptyIdle && tvOsdChannelName != null && tvOsdGroupName != null) {
+            tvOsdChannelName.setText("尚未选择节目源");
+            tvOsdGroupName.setText("轻点此处或右上设置，选择宽带地区与运营商");
+            if (tvOsdResolutionBadge != null) tvOsdResolutionBadge.setVisibility(View.GONE);
+        }
+    }
+
+    private void setPhoneMoreMenuVisible(boolean visible) {
+        if (!DeviceUi.isPhone(this)) return;
+        View menu = findViewById(R.id.phone_more_menu);
+        View bar = findViewById(R.id.glass_player_bar);
+        View status = findViewById(R.id.tv_playback_status);
+        if (menu == null) return;
+        menu.animate().cancel();
+        if (visible) {
+            menu.setVisibility(View.VISIBLE);
+            if (SettingsFocusAnimator.animatorsEnabled(this)) {
+                menu.setAlpha(0f);
+                menu.setTranslationY(-dp(8));
+                menu.animate().alpha(1f).translationY(0f).setDuration(190)
+                        .setInterpolator(SettingsFocusAnimator.fluidInterpolator()).start();
+            } else {
+                menu.setAlpha(1f);
+                menu.setTranslationY(0f);
+            }
+            if (bar != null) bar.setVisibility(View.INVISIBLE);
+            if (status != null) status.setAlpha(0f);
+        } else {
+            menu.setVisibility(View.GONE);
+            menu.setAlpha(1f);
+            menu.setTranslationY(0f);
+            if (bar != null) bar.setVisibility(View.VISIBLE);
+            updatePhoneEmptyStateUi();
+        }
+    }
+
+    Runnable suspendPhoneHudForGlassDialog() {
+        if (!DeviceUi.isPhone(this)) return () -> { };
+        final boolean drawerWasVisible = drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE;
+        final View bar = findViewById(R.id.glass_player_bar);
+        final View status = findViewById(R.id.tv_playback_status);
+        setPhoneMoreMenuVisible(false);
+        if (drawerWasVisible) drawerPanel.setVisibility(View.INVISIBLE);
+        if (bar != null) bar.setVisibility(View.INVISIBLE);
+        if (status != null) status.setAlpha(0f);
+        return () -> {
+            if (drawerWasVisible && drawerPanel != null) drawerPanel.setVisibility(View.VISIBLE);
+            if (bar != null) bar.setVisibility(View.VISIBLE);
+            updatePhoneEmptyStateUi();
+        };
     }
 
     private int dp(int value) {
@@ -1800,26 +1923,123 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateDiagnosticsText() {
-        diagnosticsText.setText(tvTopChannelTitle.getText() + "\n\n" + tvTopStreamSpeed.getText()
-                + "\n\n" + tvOsdStreamUrl.getText() + "\n\n" + tvOsdTrackInfo.getText());
+        if (diagnosticsContent == null) {
+            if (diagnosticsText != null) {
+                diagnosticsText.setText(tvTopChannelTitle.getText() + "\n\n" + tvTopStreamSpeed.getText()
+                        + "\n\n" + tvOsdStreamUrl.getText() + "\n\n" + tvOsdTrackInfo.getText());
+            }
+            return;
+        }
+        TextView title = diagnosticsContent.findViewById(R.id.tv_diag_title);
+        TextView subtitle = diagnosticsContent.findViewById(R.id.tv_diag_subtitle);
+        TextView statePill = diagnosticsContent.findViewById(R.id.tv_diag_state_pill);
+        TextView speedFps = diagnosticsContent.findViewById(R.id.tv_diag_speed_fps);
+        TextView engineRoute = diagnosticsContent.findViewById(R.id.tv_diag_engine_route);
+        TextView tracks = diagnosticsContent.findViewById(R.id.tv_diag_tracks);
+        TextView urlView = diagnosticsContent.findViewById(R.id.tv_diag_stream_url);
+        CharSequence chTitle = currentChannel != null
+                ? ("播放信息 · " + currentChannel.getDisplayName())
+                : "播放信息";
+        if (title != null) title.setText(chTitle);
+        if (subtitle != null) {
+            String srcName = IptvSettings.getIspDisplayName(settings.getIspProvider());
+            subtitle.setText(currentChannel != null
+                    ? (currentChannel.getChannelNumberDisplay() + " · " + srcName)
+                    : (srcName + " · 当前未播放频道"));
+        }
+        if (statePill != null) {
+            boolean playing = videoView != null && videoView.isPlaying();
+            statePill.setText(playbackFailed ? "连接失败" : playing ? "流畅播放" : "等待画面");
+            statePill.setBackgroundResource(playbackFailed
+                    ? R.drawable.bg_settings_chip_amber : playing ? R.drawable.bg_settings_chip_green : R.drawable.bg_diag_metric_cell);
+            statePill.setTextColor(playbackFailed
+                    ? getResources().getColor(R.color.settings_warning)
+                    : playing ? getResources().getColor(R.color.settings_positive_fg)
+                    : android.graphics.Color.parseColor("#E2E8F0"));
+        }
+        if (speedFps != null) {
+            CharSequence speed = tvTopStreamSpeed != null ? tvTopStreamSpeed.getText() : "";
+            speedFps.setText(TextUtils.isEmpty(speed) ? "等待播放信息" : speed);
+        }
+        if (engineRoute != null) {
+            int mode = settings.getStreamMode();
+            String route = mode == IptvSettings.STREAM_MODE_UDPXY ? "路由器转发"
+                    : mode == IptvSettings.STREAM_MODE_DIRECT_RTP ? "组播直连" : "应用内直收";
+            int core = settings.getPlayerType();
+            String coreName = core == IptvSettings.PLAYER_UTV ? "流畅播控引擎"
+                    : core == IptvSettings.PLAYER_ANDROID_MEDIA ? "系统原生引擎" : "默认兼容引擎";
+            engineRoute.setText(coreName + " · " + route);
+        }
+        if (tracks != null) {
+            CharSequence trackInfo = tvOsdTrackInfo != null ? tvOsdTrackInfo.getText() : "";
+            tracks.setText(TextUtils.isEmpty(trackInfo) ? "等待流媒体轨道信息…" : trackInfo);
+        }
+        if (urlView != null) {
+            CharSequence streamUrl = tvOsdStreamUrl != null ? tvOsdStreamUrl.getText() : "";
+            urlView.setText(TextUtils.isEmpty(streamUrl) ? "尚未加载频道流地址" : streamUrl);
+        }
     }
 
     private void showDiagnostics() {
-        diagnosticsText = new TextView(this);
-        diagnosticsText.setTextSize(16);
-        diagnosticsText.setTextColor(getResources().getColor(R.color.text_primary));
-        diagnosticsText.setTextIsSelectable(true);
-        diagnosticsText.setPadding(dp(24), dp(16), dp(24), dp(16));
+        diagnosticsContent = LayoutInflater.from(this).inflate(R.layout.dialog_diagnostics, null);
+        diagnosticsText = diagnosticsContent.findViewById(R.id.tv_diag_tracks);
         updateDiagnosticsText();
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.addView(diagnosticsText);
+
+        Button copyBtn = diagnosticsContent.findViewById(R.id.btn_diag_copy);
+        copyBtn.setOnClickListener(v -> {
+            String raw = currentChannel != null ? currentChannel.getRawUrl()
+                    : String.valueOf(((TextView) diagnosticsContent.findViewById(R.id.tv_diag_stream_url)).getText());
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && !TextUtils.isEmpty(raw)) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("stream_url", raw));
+                copyBtn.setText("已复制");
+                copyBtn.setSelected(true);
+                copyBtn.postDelayed(() -> {
+                    copyBtn.setText("复制");
+                    copyBtn.setSelected(false);
+                }, 1500);
+            }
+        });
+
         diagnosticsDialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("播放信息")
-                .setView(scroll)
-                .setPositiveButton("完成", null)
-                .setNeutralButton("播放与网络设置", (d, which) -> showSettingsDialog())
+                .setView(diagnosticsContent)
                 .create();
+        Runnable restoreHud = suspendPhoneHudForGlassDialog();
+        diagnosticsDialog.setOnDismissListener(d -> {
+            restoreHud.run();
+            diagnosticsContent = null;
+        });
+        diagnosticsContent.findViewById(R.id.btn_diag_done).setOnClickListener(v -> diagnosticsDialog.dismiss());
+        diagnosticsContent.findViewById(R.id.btn_diag_settings).setOnClickListener(v -> {
+            diagnosticsDialog.dismiss();
+            showSettingsDialog();
+        });
+        for (int id : new int[]{R.id.btn_diag_copy, R.id.btn_diag_settings, R.id.btn_diag_done}) {
+            GlassMotion.install(diagnosticsContent.findViewById(id), false, false);
+        }
         diagnosticsDialog.show();
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean isTv = DeviceUi.isTelevision(this);
+        int maxW = dp(isTv ? 620 : DeviceUi.isPhone(this) ? 520 : 560);
+        int width = Math.min(maxW, dm.widthPixels - dp(DeviceUi.isPhone(this) ? 68 : 48));
+        int maxH = dm.heightPixels - dp(DeviceUi.isPhone(this) ? 28 : 48);
+        diagnosticsContent.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST));
+        int height = Math.min(maxH, Math.max(dp(220), diagnosticsContent.getMeasuredHeight()));
+        PhonePages.panel(this, diagnosticsDialog, diagnosticsContent, width, height);
+        android.view.Window win = diagnosticsDialog.getWindow();
+        if (win != null) {
+            win.getDecorView().setPadding(0, 0, 0, 0);
+            android.view.WindowManager.LayoutParams attrs = win.getAttributes();
+            attrs.gravity = android.view.Gravity.CENTER;
+            attrs.dimAmount = 0.24f;
+            win.setAttributes(attrs);
+        }
+        bindDialogGlass(diagnosticsContent);
+        diagnosticsContent.findViewById(R.id.btn_diag_done).post(() -> {
+            View done = diagnosticsContent != null ? diagnosticsContent.findViewById(R.id.btn_diag_done) : null;
+            if (done != null) done.requestFocus();
+        });
     }
 
     private void showVirtualNumpadDialog() {
@@ -1924,12 +2144,32 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        Runnable restoreHud = suspendPhoneHudForGlassDialog();
+        dialog.setOnDismissListener(d -> restoreHud.run());
         dialog.show();
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int width;
+        int height;
         if (compactClose != null) {
-            int width = Math.min(dp(500), getResources().getDisplayMetrics().widthPixels - dp(72));
-            int height = Math.min(dp(266), getResources().getDisplayMetrics().heightPixels - dp(16));
-            PhonePages.panel(this, dialog, view, width, height);
+            width = Math.min(dp(508), dm.widthPixels - dp(72));
+            height = Math.min(dp(274), dm.heightPixels - dp(20));
+        } else {
+            width = Math.min(dp(DeviceUi.isTelevision(this) ? 480 : 420), dm.widthPixels - dp(48));
+            int maxH = dm.heightPixels - dp(40);
+            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST));
+            height = Math.min(maxH, Math.max(dp(340), view.getMeasuredHeight()));
         }
+        PhonePages.panel(this, dialog, view, width, height);
+        android.view.Window win = dialog.getWindow();
+        if (win != null) {
+            win.getDecorView().setPadding(0, 0, 0, 0);
+            android.view.WindowManager.LayoutParams attrs = win.getAttributes();
+            attrs.gravity = android.view.Gravity.CENTER;
+            attrs.dimAmount = 0.24f;
+            win.setAttributes(attrs);
+        }
+        bindDialogGlass(view);
         // 默认将遥控器焦点放在正中央的数字 "5" 上，方便上下左右一步触达任意数字
         View centerBtn = view.findViewById(R.id.btn_numpad_5);
         if (centerBtn != null) {
@@ -2000,7 +2240,7 @@ public class MainActivity extends AppCompatActivity {
     private void showPhoneMoreMenu() {
         View menu = findViewById(R.id.phone_more_menu);
         if (menu.getVisibility() == View.VISIBLE) {
-            menu.setVisibility(View.GONE);
+            setPhoneMoreMenuVisible(false);
             scheduleHideHud();
             return;
         }
@@ -2036,7 +2276,7 @@ public class MainActivity extends AppCompatActivity {
                 row.addView(label, labelParams);
             }
             row.setOnClickListener(v -> {
-                menu.setVisibility(View.GONE);
+                setPhoneMoreMenuVisible(false);
                 switch (action) {
                     case 0: showSettingsDialog(); break;
                     case 1:
@@ -2061,9 +2301,9 @@ public class MainActivity extends AppCompatActivity {
             items.addView(row);
         }
         ViewGroup.LayoutParams params = menu.getLayoutParams();
-        params.height = Math.min(dp(364), Math.max(dp(88), hudOverlay.getHeight() - dp(83)));
+        params.height = Math.min(dp(364), Math.max(dp(88), hudOverlay.getHeight() - dp(92)));
         menu.setLayoutParams(params);
-        menu.setVisibility(View.VISIBLE);
+        setPhoneMoreMenuVisible(true);
         mainHandler.removeCallbacks(hideHudRunnable);
     }
 
@@ -2570,7 +2810,7 @@ public class MainActivity extends AppCompatActivity {
             // 5. 返回键分层处理：先关抽屉 -> 再关时移条 -> 再关HUD操控栏 -> 双击退出应用
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 if (DeviceUi.isPhone(this) && findViewById(R.id.phone_more_menu).getVisibility() == View.VISIBLE) {
-                    findViewById(R.id.phone_more_menu).setVisibility(View.GONE);
+                    setPhoneMoreMenuVisible(false);
                     scheduleHideHud();
                     return true;
                 }

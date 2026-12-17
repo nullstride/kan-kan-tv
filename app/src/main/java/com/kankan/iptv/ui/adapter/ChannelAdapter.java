@@ -160,18 +160,19 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
 
         boolean isPlaying = currentPlayingUrl.equals(ch.getRawUrl());
         holder.itemView.setSelected(isPlaying);
-        if (DeviceUi.isPhone(holder.itemView.getContext())) {
-            holder.tvStatus.setText(isPlaying ? "▥" : Boolean.TRUE.equals(connected) ? "可用"
+        boolean isPhone = DeviceUi.isPhone(holder.itemView.getContext());
+        if (isPhone) {
+            holder.tvStatus.setText(isPlaying ? "播放中" : Boolean.TRUE.equals(connected) ? "可用"
                     : Boolean.FALSE.equals(connected) ? "不可用" : res);
             holder.tvStatus.setContentDescription(isPlaying ? "当前频道" : holder.tvStatus.getText());
         }
-        if (isPlaying) holder.tvAddr.setText("▶ 当前频道 · " + TextUtils.join(" / ", ch.getGroups()));
-        updateFocusColors(holder, holder.itemView.hasFocus());
+        if (isPlaying) holder.tvAddr.setText("当前频道 · " + TextUtils.join(" / ", ch.getGroups()));
+        updateFocusColors(holder, holder.itemView.hasFocus(), isPhone, isPlaying, res, connected);
         holder.itemView.setLongClickable(true);
 
         // 电视遥控器焦点缩放视觉反馈
         holder.itemView.setOnFocusChangeListener((v, hasFocus) -> {
-            updateFocusColors(holder, hasFocus);
+            updateFocusColors(holder, hasFocus, isPhone, isPlaying, res, connected);
             if (hasFocus) centerItemInRecyclerView(v);
             v.animate()
                     .scaleX(hasFocus ? 1.02f : 1.0f)
@@ -238,19 +239,49 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
         });
     }
 
-    private void updateFocusColors(ViewHolder holder, boolean focused) {
+    private void updateFocusColors(ViewHolder holder, boolean focused, boolean isPhone,
+                                   boolean isPlaying, String res, Boolean connected) {
         int primary = Color.parseColor(focused ? "#151820" : "#F6F7FB");
         int secondary = Color.parseColor(focused ? "#414B5A" : "#BCC2CD");
         holder.tvName.setTextColor(primary);
         holder.tvNum.setTextColor(primary);
-        holder.tvResBadge.setTextColor(primary);
+        if (focused) {
+            holder.tvResBadge.setTextColor(primary);
+            holder.tvStatus.setTextColor(secondary);
+        } else {
+            if ("4K".equals(res)) {
+                holder.tvResBadge.setTextColor(Color.parseColor("#FDE68A"));
+            } else if ("高清".equals(res)) {
+                holder.tvResBadge.setTextColor(Color.parseColor("#DBEAFE"));
+            } else {
+                holder.tvResBadge.setTextColor(Color.parseColor("#CBD5E1"));
+            }
+            if (isPhone) {
+                if (isPlaying) {
+                    holder.tvStatus.setTextColor(Color.parseColor("#80B8FF"));
+                } else if (Boolean.TRUE.equals(connected)) {
+                    holder.tvStatus.setTextColor(Color.parseColor("#8CE9A3"));
+                } else if (Boolean.FALSE.equals(connected)) {
+                    holder.tvStatus.setTextColor(Color.parseColor("#FFA09A"));
+                } else if ("4K".equals(res)) {
+                    holder.tvStatus.setTextColor(Color.parseColor("#FDE68A"));
+                } else {
+                    holder.tvStatus.setTextColor(Color.parseColor("#EEF2F8"));
+                }
+            } else if (Boolean.TRUE.equals(connected)) {
+                holder.tvStatus.setTextColor(Color.parseColor("#8CE9A3"));
+            } else if (Boolean.FALSE.equals(connected)) {
+                holder.tvStatus.setTextColor(Color.parseColor("#FFA09A"));
+            } else {
+                holder.tvStatus.setTextColor(secondary);
+            }
+        }
         holder.tvAddr.setTextColor(secondary);
-        holder.tvStatus.setTextColor(secondary);
         float density = holder.itemView.getResources().getDisplayMetrics().density;
         for (TextView label : new TextView[]{holder.tvName, holder.tvNum, holder.tvAddr,
                 holder.tvResBadge, holder.tvStatus}) {
-            label.setShadowLayer(focused ? 0 : 2f * density, 0, density * .5f,
-                    focused ? Color.TRANSPARENT : 0xe6000000);
+            label.setShadowLayer(focused ? 0 : 2.2f * density, 0, density * .6f,
+                    focused ? Color.TRANSPARENT : 0xf0000000);
         }
     }
 

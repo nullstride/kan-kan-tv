@@ -3,17 +3,16 @@
     android:id="@+id/scanner_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary"
+    android:background="@color/settings_canvas"
     android:orientation="vertical"
     android:padding="18dp">
 
-    <!-- Material 3 顶部 Top App Bar 卡片 -->
+    <!-- Top App Bar (aligned with Settings Liquid Glass neutral bar) -->
     <LinearLayout
         android:id="@+id/scanner_top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_md3_card_container"
-        android:elevation="4dp"
+        android:background="@drawable/bg_settings_group"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="16dp" android:paddingRight="16dp"
@@ -23,47 +22,55 @@
             android:id="@+id/btn_scanner_back"
             style="@style/Widget.BjUnicomIptv.HudButton"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:drawableStart="@drawable/ic_flat_back"
-            android:drawablePadding="6dp"
+            android:layout_height="44dp"
+            android:minHeight="44dp"
+            android:background="@drawable/bg_settings_secondary_button"
+            android:drawableStart="@drawable/ic_flat_chevron_left"
+            android:drawablePadding="4dp"
             android:focusable="true"
             android:nextFocusDown="@id/rb_mode_dynamic_subnet"
             android:nextFocusRight="@id/btn_export_m3u"
-            android:paddingLeft="16dp" android:paddingRight="16dp"
+            android:paddingLeft="12dp" android:paddingRight="16dp"
             android:text="返回播放"
+            android:textColor="@color/settings_label"
             android:textSize="13sp" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:fontFamily="sans-serif-medium"
             android:text="频道扫描与巡检"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:textColor="@color/settings_label"
+            android:textSize="17sp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_export_m3u"
             style="@style/Widget.BjUnicomIptv.HudButton"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
+            android:minHeight="44dp"
+            android:background="@drawable/bg_settings_secondary_button"
             android:drawableStart="@drawable/ic_flat_export"
             android:drawablePadding="6dp"
             android:focusable="true"
             android:nextFocusDown="@id/sv_scan_log"
             android:nextFocusLeft="@id/btn_scanner_back"
-            android:paddingLeft="16dp" android:paddingRight="16dp"
+            android:paddingLeft="14dp" android:paddingRight="14dp"
             android:text="导出 M3U / CSV"
-            android:textColor="@color/control_text"
+            android:textColor="@color/settings_label"
             android:textSize="13sp" />
-        <Button android:id="@+id/btn_upload_server_m3u" style="@style/Widget.BjUnicomIptv.HudButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="分享至服务器" android:focusable="true" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_upload_server_m3u"
+            style="@style/Widget.BjUnicomIptv.HudButton"
+            android:layout_width="wrap_content" android:layout_height="44dp"
+            android:layout_marginStart="8dp" android:minHeight="44dp"
+            android:background="@drawable/bg_settings_secondary_button"
+            android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:text="分享至服务器" android:textColor="@color/settings_label" android:textSize="13sp" android:focusable="true" />
     </LinearLayout>
 
-    <!-- 主体左右双栏 Material 3 Surface Container 卡片 -->
+    <!-- 主体左右双栏 Settings Neutral Surface 卡片 -->
     <LinearLayout
         android:id="@+id/scanner_body"
         android:layout_width="match_parent"
@@ -77,8 +84,7 @@
             android:id="@+id/scanner_params_panel"
             android:layout_width="360dp"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_md3_card_container"
-            android:elevation="2dp"
+            android:background="@drawable/bg_settings_group"
             android:padding="18dp">
 
             <LinearLayout
@@ -168,16 +174,16 @@
                     <EditText
                         android:id="@+id/et_scan_subnet"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_badge"
+                        android:background="@drawable/bg_settings_input"
                         android:focusable="true"
                         android:fontFamily="monospace"
                         android:paddingLeft="12dp" android:paddingRight="12dp"
                         android:singleLine="true"
                         android:text="239.3.1"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/settings_label"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -198,15 +204,15 @@
                     <EditText
                         android:id="@+id/et_scan_start"
                         android:layout_width="72dp"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_badge"
+                        android:background="@drawable/bg_settings_input"
                         android:focusable="true"
                         android:fontFamily="monospace"
                         android:gravity="center"
                         android:inputType="number"
                         android:text="1"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/settings_label"
                         android:textSize="13sp" />
 
                     <TextView
@@ -214,19 +220,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginLeft="8dp" android:layout_marginRight="8dp"
                         android:text="~"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/settings_label" />
 
                     <EditText
                         android:id="@+id/et_scan_end"
                         android:layout_width="72dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_badge"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_settings_input"
                         android:focusable="true"
                         android:fontFamily="monospace"
                         android:gravity="center"
                         android:inputType="number"
                         android:text="254"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/settings_label"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -247,17 +253,17 @@
                     <EditText
                         android:id="@+id/et_scan_udpxy"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_badge"
+                        android:background="@drawable/bg_settings_input"
                         android:focusable="true"
                         android:fontFamily="monospace"
                         android:hint="如 192.168.2.1:8012"
                         android:paddingLeft="12dp" android:paddingRight="12dp"
                         android:singleLine="true"
                         android:text="192.168.2.1:8012"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/settings_label"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -278,30 +284,31 @@
                     <EditText
                         android:id="@+id/et_scan_timeout"
                         android:layout_width="90dp"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_badge"
+                        android:background="@drawable/bg_settings_input"
                         android:focusable="true"
                         android:fontFamily="monospace"
                         android:gravity="center"
                         android:inputType="number"
                         android:text="1500"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/settings_label"
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <CheckBox app:buttonIconTint="@color/md_theme_dark_onPrimary"
+                <CheckBox
                     android:id="@+id/cb_full_port_scan"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_badge"
-                    android:buttonTint="@color/md_theme_dark_primary"
+                    android:minHeight="44dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_settings_row"
                     android:focusable="true"
-                    android:paddingLeft="8dp" android:paddingRight="8dp"
+                    android:gravity="center_vertical|start"
+                    android:paddingLeft="10dp" android:paddingRight="10dp"
                     android:text="扫描全部已知联通组播端口 (较慢)"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textColor="@color/settings_label"
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -311,32 +318,36 @@
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btn_start_scan"
-                        style="@style/Widget.BjUnicomIptv.PrimaryButton"
+                        style="@style/Widget.BjUnicomIptv.HudButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_weight="1"
-                        android:drawableStart="@drawable/ic_flat_radar"
-                        android:drawablePadding="6dp"
+                        android:minHeight="44dp"
+                        android:background="@drawable/bg_settings_save"
                         android:focusable="true"
                         android:nextFocusRight="@id/btn_stop_scan"
-                        android:paddingLeft="14dp" android:paddingRight="14dp"
+                        android:paddingLeft="16dp" android:paddingRight="16dp"
                         android:text="开始动态扫描 (绿键)"
+                        android:textColor="@color/settings_save_text"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btn_stop_scan"
                         style="@style/Widget.BjUnicomIptv.HudButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="48dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="8dp"
-                        android:drawableStart="@drawable/ic_flat_stop"
-                        android:drawablePadding="5dp"
+                        android:minHeight="44dp"
+                        android:background="@drawable/bg_settings_secondary_button"
                         android:enabled="false"
                         android:focusable="true"
                         android:nextFocusLeft="@id/btn_start_scan"
                         android:nextFocusRight="@id/sv_scan_log"
                         android:paddingLeft="14dp" android:paddingRight="14dp"
-                        android:text="停止" />
+                        android:text="停止"
+                        android:textColor="@color/settings_label"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
@@ -348,8 +359,7 @@
             android:layout_height="match_parent"
             android:layout_marginStart="14dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_md3_card_container"
-            android:elevation="2dp"
+            android:background="@drawable/bg_settings_group"
             android:orientation="vertical"
             android:padding="18dp">
 
@@ -359,18 +369,18 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:text="就绪：按遥控器[OK]或[绿键]启动扫描，探测联通组播源并生成 results.csv 与 modified_iptv.m3u"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/settings_label"
                 android:textSize="13sp" />
 
             <ProgressBar
                 android:id="@+id/pb_scan_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="8dp"
+                android:layout_height="5dp"
                 android:layout_marginTop="10dp"
                 android:max="100"
                 android:progress="0"
-                android:progressTint="@color/md_theme_dark_primary" />
+                android:progressTint="@color/settings_link" />
 
             <!-- check_iptv_m3u.sh 实时统计卡片 -->
             <TextView
@@ -378,13 +388,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_badge"
+                android:background="@drawable/bg_settings_input"
                 android:fontFamily="sans-serif-medium"
                 android:padding="12dp"
                 android:text="总计: 0 | 可用(true): 0 | 不可用(false): 0 | 高清: 0 | 4K: 0 | 标清: 0 | 新发现: 0"
-                android:textColor="@color/accent_green"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textColor="@color/settings_positive_fg"
+                android:textSize="12sp" />
 
             <!-- 终端输出日志 (script.log) -->
             <ScrollView
@@ -393,7 +402,7 @@
                 android:layout_height="0dp"
                 android:layout_marginTop="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_badge"
+                android:background="@drawable/bg_settings_input"
                 android:focusable="true"
                 android:nextFocusLeft="@id/btn_start_scan"
                 android:padding="12dp">
@@ -405,7 +414,7 @@
                     android:fontFamily="monospace"
                     android:lineSpacingExtra="2dp"
                     android:text="[check_iptv_m3u.sh] Ready.\n"
-                    android:textColor="#A7F3D0"
+                    android:textColor="@color/settings_secondary_label"
                     android:textSize="11sp" />
             </ScrollView>
         </LinearLayout>

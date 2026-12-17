@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
-    <ImageView android:id="@+id/iv_pause_icon" android:layout_width="64dp" android:layout_height="64dp"
-        android:layout_gravity="center" android:padding="16dp" android:background="@drawable/bg_badge"
+    <ImageView android:id="@+id/iv_pause_icon" android:layout_width="72dp" android:layout_height="72dp"
+        android:layout_gravity="center" android:padding="20dp" android:background="@drawable/bg_md3_hud_surface"
+        android:elevation="10dp"
         android:src="@drawable/ic_flat_pause" android:contentDescription="已暂停" android:visibility="gone" />
     <TextView android:id="@+id/tv_catchup_speed_badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end" android:layout_margin="24dp" android:padding="10dp"
-        android:background="@drawable/bg_badge" android:text="1.5x" android:textColor="@color/text_primary"
-        android:textSize="14sp" android:visibility="gone" />
+        android:layout_gravity="bottom|end" android:layout_margin="24dp"
+        android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+        android:background="@drawable/bg_md3_hud_surface" android:elevation="8dp"
+        android:fontFamily="sans-serif-medium" android:text="1.5x" android:textColor="@color/text_primary"
+        android:textSize="13sp" android:visibility="gone" />
 </merge>

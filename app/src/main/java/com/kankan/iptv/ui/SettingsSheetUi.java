@@ -183,7 +183,10 @@ final class SettingsSheetUi {
             list.setSelector(android.R.color.transparent);
             list.setClipToPadding(false);
             list.setClipChildren(false);
-            list.setPadding(0, 0, 0, 0);
+            list.setPadding(0, 0, 0, AdaptiveViews.dp(activity, 10));
+            list.setVerticalFadingEdgeEnabled(true);
+            list.setFadingEdgeLength(AdaptiveViews.dp(activity, 18));
+            list.setVerticalScrollBarEnabled(false);
         }
 
         if (activeRegion != null && sourceProvider != null && sourceAdapter != null) {

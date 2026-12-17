@@ -29,9 +29,10 @@
                 android:id="@+id/iv_timeshift_thumbnail"
                 android:layout_width="208dp"
                 android:layout_height="117dp"
-                android:background="#800F172A"
+                android:background="@drawable/bg_timeshift_thumb_frame"
+                android:clipToOutline="true"
                 android:contentDescription="时移缩略图画面"
-                android:scaleType="fitXY" />
+                android:scaleType="centerCrop" />
 
             <TextView
                 android:id="@+id/tv_timeshift_thumb_time"
@@ -42,11 +43,11 @@
                 android:includeFontPadding="false"
                 android:shadowColor="@color/ui_text_shadow"
                 android:shadowDx="0"
-                android:shadowDy="1.5"
-                android:shadowRadius="3.0"
+                android:shadowDy="1"
+                android:shadowRadius="2.5"
                 android:singleLine="true"
                 android:text="12:00:00 (-00:05:00)"
-                android:textColor="@color/md_theme_dark_primary"
+                android:textColor="@color/settings_link"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -165,13 +166,13 @@
                 android:layout_marginTop="12dp"
                 android:focusable="true"
                 android:max="21600"
-                android:maxHeight="6dp"
-                android:minHeight="6dp"
+                android:maxHeight="5dp"
+                android:minHeight="5dp"
                 android:paddingTop="6dp" android:paddingBottom="6dp"
                 android:progress="21600"
-                android:progressTint="@color/md_theme_dark_primary"
+                android:progressTint="@color/settings_link"
                 android:splitTrack="false"
-                android:thumbTint="@color/accent_amber" />
+                android:thumbTint="@color/text_primary" />
 
             <TextView
                 android:id="@+id/tv_timeshift_hint"

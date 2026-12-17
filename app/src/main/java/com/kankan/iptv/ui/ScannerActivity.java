@@ -179,35 +179,81 @@ public class ScannerActivity extends AppCompatActivity {
                 v.setOnFocusChangeListener(focusScale);
             }
         }
+        LiquidGlassSwitchDrawables.installOnCheckBox(cbFullPortScan, DeviceUi.isTelevision(this));
     }
 
     private void applyDeviceLayout() {
         if (!DeviceUi.isPhone(this)) return;
         LinearLayout root = findViewById(R.id.scanner_root);
-        root.setPadding(dp(28), 0, dp(22), dp(12));
+        root.setPadding(0, 0, 0, 0);
         ViewGroup topBar = findViewById(R.id.scanner_top_bar);
-        AdaptiveViews.padding(topBar, 0, 0);
-        AdaptiveViews.height(topBar, 62);
-        AdaptiveViews.compactButton(findViewById(R.id.btn_scanner_back), "返回");
-        AdaptiveViews.compactButton(findViewById(R.id.btn_export_m3u), "导出");
-        AdaptiveViews.textSize(topBar.getChildAt(1), 17);
+        topBar.setBackgroundColor(getResources().getColor(R.color.settings_bar));
+        topBar.setPadding(dp(18), 0, dp(18), 0);
+        AdaptiveViews.height(topBar, 54);
+        Button backBtn = findViewById(R.id.btn_scanner_back);
+        backBtn.setText("返回");
+        PhoneSettingsUi.back(backBtn, "返回播放");
+        backBtn.setTextSize(13);
+        backBtn.setTextColor(getResources().getColor(R.color.settings_label));
+        AdaptiveViews.height(backBtn, 36);
+        Button exportBtn = findViewById(R.id.btn_export_m3u);
+        AdaptiveViews.compactButton(exportBtn, "导出");
+        AdaptiveViews.height(exportBtn, 36);
+        exportBtn.setMinHeight(0);
+        exportBtn.setMinimumHeight(0);
+        exportBtn.setBackgroundResource(R.drawable.bg_settings_secondary_button);
+        exportBtn.setTextColor(getResources().getColor(R.color.settings_label));
+        Button uploadBtn = findViewById(R.id.btn_upload_server_m3u);
+        AdaptiveViews.compactButton(uploadBtn, "分享");
+        AdaptiveViews.height(uploadBtn, 36);
+        uploadBtn.setMinHeight(0);
+        uploadBtn.setMinimumHeight(0);
+        uploadBtn.setBackgroundResource(R.drawable.bg_settings_secondary_button);
+        uploadBtn.setTextColor(getResources().getColor(R.color.settings_label));
+        AdaptiveViews.textSize(topBar.getChildAt(1), 16);
+
+        // Segmented pill switcher nestled cleanly inside top bar (matching Settings & M3U)
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setBackgroundResource(R.drawable.bg_scanner_tab_track);
+        tabs.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        tabs.setPadding(dp(3), dp(3), dp(3), dp(3));
+        Button parametersTab = AdaptiveViews.action(tabs, R.id.btn_scan_parameters, getString(R.string.scan_parameters));
+        Button resultsTab = AdaptiveViews.action(tabs, R.id.btn_scan_results, getString(R.string.scan_results));
+        for (Button tab : new Button[]{parametersTab, resultsTab}) {
+            tab.setMinWidth(0);
+            tab.setMinimumWidth(0);
+            tab.setMinHeight(0);
+            tab.setMinimumHeight(0);
+            tab.setTextSize(12);
+            AdaptiveViews.padding(tab, 12, 0);
+            tab.setBackgroundResource(R.drawable.bg_segmented_tab_item);
+            tab.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                    this, R.color.settings_category_text));
+        }
+        tabs.addView(parametersTab, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)));
+        LinearLayout.LayoutParams resTabLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30));
+        resTabLp.setMarginStart(dp(2));
+        tabs.addView(resultsTab, resTabLp);
+        LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        tabsLp.setMarginEnd(dp(10));
+        topBar.addView(tabs, 2, tabsLp);
+
+        View topDivider = new View(this);
+        topDivider.setBackgroundColor(getResources().getColor(R.color.settings_hairline));
+        root.addView(topDivider, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
         LinearLayout body = findViewById(R.id.scanner_body);
         body.setOrientation(LinearLayout.VERTICAL);
-        AdaptiveViews.margin(body, 0, 4, 0, 0);
+        AdaptiveViews.margin(body, 0, 0, 0, 0);
+        body.setPadding(dp(18), dp(10), dp(18), dp(8));
         View params = findViewById(R.id.scanner_params_panel);
         View results = findViewById(R.id.scanner_results_panel);
         params.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         results.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        AdaptiveViews.padding(params, 0, 8);
-        AdaptiveViews.padding(results, 10, 10);
-        LinearLayout tabs = new LinearLayout(this);
-        Button parametersTab = AdaptiveViews.action(tabs, R.id.btn_scan_parameters, getString(R.string.scan_parameters));
-        Button resultsTab = AdaptiveViews.action(tabs, R.id.btn_scan_results, getString(R.string.scan_results));
-        tabs.addView(parametersTab, AdaptiveViews.weighted(dp(40)));
-        tabs.addView(resultsTab, AdaptiveViews.weighted(dp(40)));
-        root.addView(tabs, 1);
+        AdaptiveViews.padding(params, 14, 12);
+        AdaptiveViews.padding(results, 14, 12);
         Runnable showParameters = () -> {
             params.setVisibility(View.VISIBLE);
             results.setVisibility(View.GONE);
@@ -222,38 +268,78 @@ public class ScannerActivity extends AppCompatActivity {
         };
         parametersTab.setOnClickListener(v -> showParameters.run());
         resultsTab.setOnClickListener(v -> showPhoneResults.run());
-        // Start/Stop stay visible while viewing results, and their original listeners are reused.
+
+        // Full-bleed Settings-matched bottom action footer
         LinearLayout scanActions = (LinearLayout) btnStartScan.getParent();
+        scanActions.setId(R.id.scanner_phone_footer);
+        scanActions.setBackgroundColor(getResources().getColor(R.color.settings_bar));
+        scanActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        scanActions.setPadding(dp(18), 0, dp(18), 0);
         AdaptiveViews.move(scanActions, root, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-        AdaptiveViews.margin(scanActions, 0, 4, 0, 0);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        AdaptiveViews.margin(scanActions, 0, 0, 0, 0);
+
         phoneResultActions = AdaptiveViews.action(scanActions, R.id.btn_scan_result_actions,
                 getString(R.string.scan_result_actions));
         phoneResultActions.setText("应用结果");
         phoneResultActions.setEnabled(false);
+        phoneResultActions.setMinHeight(0);
+        phoneResultActions.setMinimumHeight(0);
+        phoneResultActions.setBackgroundResource(R.drawable.bg_settings_secondary_button);
+        phoneResultActions.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                this, R.color.settings_control_text));
+        phoneResultActions.setTextSize(12);
+        AdaptiveViews.padding(phoneResultActions, 12, 0);
         phoneResultActions.setOnClickListener(v -> showScanCompletedOptionsDialog(lastScannedChannels, lastStats));
-        scanActions.addView(phoneResultActions, 0);
+        LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        applyLp.setMarginEnd(dp(8));
+        scanActions.addView(phoneResultActions, 0, applyLp);
+
         AdaptiveViews.move(tvProgressLabel, scanActions, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         scanActions.removeView(tvProgressLabel);
         scanActions.addView(tvProgressLabel, 0);
-        btnStartScan.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         tvProgressLabel.setText("未开始");
-        AdaptiveViews.move(pbProgress, root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)));
+        tvProgressLabel.setTextColor(getResources().getColor(R.color.settings_secondary_label));
+
+        AdaptiveViews.move(pbProgress, root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
         root.removeView(pbProgress);
         root.addView(pbProgress, root.indexOfChild(scanActions));
+        View footerDivider = new View(this);
+        footerDivider.setBackgroundColor(getResources().getColor(R.color.settings_hairline));
+        root.addView(footerDivider, root.indexOfChild(scanActions),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
         AdaptiveScannerFields.install((ScrollView) params, rgScanMode, cbFullPortScan,
                 etScanSubnet, etScanUdpxy, etScanStart, etScanEnd, etScanTimeout);
+
         AdaptiveViews.compactButton(btnStartScan, "开始扫描");
+        AdaptiveViews.height(btnStartScan, 36);
+        btnStartScan.setMinHeight(0);
+        btnStartScan.setMinimumHeight(0);
+        btnStartScan.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+        btnStartScan.setBackgroundResource(R.drawable.bg_settings_save);
+        btnStartScan.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                this, R.color.settings_save_text));
+        AdaptiveViews.padding(btnStartScan, 16, 0);
+
         AdaptiveViews.compactButton(btnStopScan, "停止");
+        AdaptiveViews.height(btnStopScan, 36);
+        btnStopScan.setMinHeight(0);
+        btnStopScan.setMinimumHeight(0);
+        btnStopScan.setBackgroundResource(R.drawable.bg_settings_secondary_button);
+        btnStopScan.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                this, R.color.settings_control_text));
+        AdaptiveViews.padding(btnStopScan, 12, 0);
+
         tvProgressLabel.setTextSize(12);
         tvProgressLabel.setMaxLines(2);
         tvProgressLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tvStatsSummary.setTextSize(11);
-        AdaptiveViews.padding(tvStatsSummary, 6, 4);
-        AdaptiveViews.margin(tvStatsSummary, 0, 4, 0, 0);
-        AdaptiveViews.margin(svLog, 0, 4, 0, 0);
-        tvConsoleLog.setTextSize(10);
+        tvStatsSummary.setTextSize(11.5f);
+        AdaptiveViews.padding(tvStatsSummary, 10, 8);
+        AdaptiveViews.margin(tvStatsSummary, 0, 2, 0, 0);
+        AdaptiveViews.margin(svLog, 0, 8, 0, 0);
+        tvConsoleLog.setTextSize(10.5f);
         showParameters.run();
     }
 

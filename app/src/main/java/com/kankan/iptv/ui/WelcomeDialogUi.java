@@ -97,6 +97,8 @@ final class WelcomeDialogUi {
             for (Button button : new Button[]{confirm, later, check}) button.setTextSize(18);
         }
         View previousFocus = activity.getCurrentFocus();
+        boolean overSettings = activity.isSettingsModalOpen();
+        Runnable restoreHud = overSettings ? () -> { } : activity.suspendPhoneHudForGlassDialog();
         dialog.show();
         int width = activity.getResources().getDisplayMetrics().widthPixels;
         int height = activity.getResources().getDisplayMetrics().heightPixels;
@@ -125,13 +127,14 @@ final class WelcomeDialogUi {
             android.view.WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.gravity = Gravity.CENTER;
             attributes.x = attributes.y = 0;
-            attributes.dimAmount = .24f;
+            attributes.dimAmount = overSettings ? .48f : .24f;
             window.setAttributes(attributes);
         }
         activity.bindDialogGlass(content);
         content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) { }
             @Override public void onViewDetachedFromWindow(View view) {
+                restoreHud.run();
                 if (previousFocus != null && previousFocus.isShown()) previousFocus.requestFocus();
                 view.removeOnAttachStateChangeListener(this);
             }

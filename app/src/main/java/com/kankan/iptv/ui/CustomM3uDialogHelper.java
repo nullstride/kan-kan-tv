@@ -460,32 +460,43 @@ public class CustomM3uDialogHelper {
         android.widget.LinearLayout actions = view.findViewById(R.id.m3u_stage_actions);
         Button back = activeDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         AdaptiveViews.move(back, header, new android.widget.LinearLayout.LayoutParams(
-                AdaptiveViews.dp(activity,44), AdaptiveViews.dp(activity,44)));
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, AdaptiveViews.dp(activity, 36)));
         header.removeView(back);
         header.addView(back, 0);
+        back.setText("返回");
         PhoneSettingsUi.back(back, "返回频道管理");
+        back.setTextSize(13);
+        back.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.settings_label));
         back.setOnClickListener(v -> activeDialog.dismiss());
         for (int which : new int[]{AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_POSITIVE}) {
             Button button = activeDialog.getButton(which);
             AdaptiveViews.move(button, actions, new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, AdaptiveViews.dp(activity,44)));
-            button.setText(which == AlertDialog.BUTTON_POSITIVE ? "返回设置，待应用" : "合并暂存");
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, AdaptiveViews.dp(activity, 38)));
+            boolean isPrimary = (which == AlertDialog.BUTTON_POSITIVE);
+            button.setText(isPrimary ? "暂存并返回" : "合并暂存");
             button.setTextSize(12);
             button.setMinWidth(0);
-            AdaptiveViews.padding(button,10,0);
+            button.setMinimumWidth(0);
+            button.setMinHeight(0);
+            button.setMinimumHeight(0);
+            button.setAllCaps(false);
+            button.setStateListAnimator(null);
+            AdaptiveViews.padding(button, isPrimary ? 15 : 12, 0);
             button.setBackgroundTintList(null);
-            button.setBackgroundResource(which == AlertDialog.BUTTON_POSITIVE
-                    ? R.drawable.bg_md3_primary_button : R.drawable.bg_group_tab);
+            button.setBackgroundResource(isPrimary
+                    ? R.drawable.bg_settings_save : R.drawable.bg_settings_secondary_button);
             button.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
-                    activity, R.color.control_text));
-            button.setSelected(which == AlertDialog.BUTTON_POSITIVE);
+                    activity, isPrimary ? R.color.settings_save_text : R.color.settings_label));
+            button.setSelected(false);
             AdaptiveViews.margin(button, 8, 0, 0, 0);
         }
         Button contentTab = view.findViewById(R.id.m3u_tab_content);
         Button reportTab = view.findViewById(R.id.m3u_tab_report);
         for (Button tab : new Button[]{contentTab, reportTab}) {
             tab.setBackgroundTintList(null);
-            tab.setBackgroundResource(R.drawable.bg_group_tab);
+            tab.setBackgroundResource(R.drawable.bg_segmented_tab_item);
+            tab.setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                    activity, R.color.settings_category_text));
         }
         View content = view.findViewById(R.id.m3u_content_panel);
         View report = view.findViewById(R.id.m3u_report_panel);
@@ -500,8 +511,7 @@ public class CustomM3uDialogHelper {
                     .hideSoftInputFromWindow(etContent.getWindowToken(),0);
         });
         contentTab.performClick();
-        PhoneSettingsUi.roundedButtons(view);
-        PhonePages.fill(activity,activeDialog,view);
+        PhonePages.fill(activity, activeDialog, view);
     }
 
     private void applyCustomM3u(boolean switchToCustomSource) {

@@ -139,6 +139,19 @@ final class PhoneWindow {
             applyEdgeToEdgeSettingsPage(content, header, sidebar, contentArea);
             return;
         }
+        View m3uHeader = content.findViewById(R.id.m3u_phone_header);
+        View m3uBody = content.findViewById(R.id.m3u_phone_body);
+        View m3uFooter = content.findViewById(R.id.m3u_phone_footer);
+        if (m3uHeader != null && m3uBody != null && m3uFooter != null) {
+            applyEdgeToEdgeFullBleedPage(content, m3uHeader, m3uBody, m3uFooter);
+            return;
+        }
+        View scanTop = content.findViewById(R.id.scanner_top_bar);
+        View scanBody = content.findViewById(R.id.scanner_body);
+        if (scanTop != null && scanBody != null) {
+            applyEdgeToEdgeFullBleedPage(content, scanTop, scanBody, content.findViewById(R.id.scanner_phone_footer));
+            return;
+        }
         int left = horizontalPaddingStart(content), top = content.getPaddingTop();
         int right = horizontalPaddingEnd(content), bottom = content.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
@@ -147,6 +160,34 @@ final class PhoneWindow {
             return insets;
         });
         ViewCompat.requestApplyInsets(content);
+    }
+
+    private static void applyEdgeToEdgeFullBleedPage(View root, View header, View body, View footer) {
+        final int hL = horizontalPaddingStart(header), hT = header.getPaddingTop();
+        final int hR = horizontalPaddingEnd(header), hB = header.getPaddingBottom();
+        final int hHeight = header.getLayoutParams() != null ? header.getLayoutParams().height : 0;
+        final int bL = horizontalPaddingStart(body), bT = body.getPaddingTop();
+        final int bR = horizontalPaddingEnd(body), bB = body.getPaddingBottom();
+        final int fL = footer != null ? horizontalPaddingStart(footer) : 0;
+        final int fT = footer != null ? footer.getPaddingTop() : 0;
+        final int fR = footer != null ? horizontalPaddingEnd(footer) : 0;
+        final int fB = footer != null ? footer.getPaddingBottom() : 0;
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets safe = safeArea(insets);
+            view.setPadding(0, 0, 0, safe.bottom);
+            header.setPadding(hL + safe.left, hT + safe.top, hR + safe.right, hB);
+            ViewGroup.LayoutParams hlp = header.getLayoutParams();
+            if (hlp != null && hHeight > 0 && hlp.height != hHeight + safe.top) {
+                hlp.height = hHeight + safe.top;
+                header.setLayoutParams(hlp);
+            }
+            body.setPadding(bL + safe.left, bT, bR + safe.right, bB);
+            if (footer != null) {
+                footer.setPadding(fL + safe.left, fT, fR + safe.right, fB);
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     /**

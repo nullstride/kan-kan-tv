@@ -43,24 +43,38 @@ final class VideoGlass {
     private final boolean reference;
     private int captures, published, discarded;
     private float lightX = -1;
+    private float lightY = -1;
     private ValueAnimator lightAnimation;
 
     void focus(View target) {
         if (target == null || target.getWidth() == 0) return;
         int[] location = new int[2];
         target.getLocationOnScreen(location);
-        illuminate(location[0] + target.getWidth() / 2f);
+        illuminate(location[0] + target.getWidth() / 2f, location[1] + target.getHeight() / 2f);
     }
 
     void illuminate(float screenX) {
+        illuminate(screenX, -1f);
+    }
+
+    void illuminate(float screenX, float screenY) {
         if (lightAnimation != null) lightAnimation.cancel();
         if (lightX < 0 || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
-            lightX = screenX; invalidatePanels(); refreshStaticOptics(); return;
+            lightX = screenX;
+            if (screenY >= 0f) lightY = screenY;
+            invalidatePanels(); refreshStaticOptics(); return;
         }
-        lightAnimation = ValueAnimator.ofFloat(lightX, screenX);
+        final float startX = lightX;
+        final float startY = lightY >= 0f ? lightY : screenY;
+        final float endY = screenY >= 0f ? screenY : lightY;
+        lightAnimation = ValueAnimator.ofFloat(0f, 1f);
         lightAnimation.setDuration(190);
+        lightAnimation.setInterpolator(SettingsFocusAnimator.fluidInterpolator());
         lightAnimation.addUpdateListener(a -> {
-            lightX = (float) a.getAnimatedValue(); invalidatePanels(); refreshStaticOptics();
+            float f = (float) a.getAnimatedValue();
+            lightX = startX + (screenX - startX) * f;
+            if (startY >= 0f && endY >= 0f) lightY = startY + (endY - startY) * f;
+            invalidatePanels(); refreshStaticOptics();
         });
         lightAnimation.start();
     }
@@ -157,9 +171,10 @@ final class VideoGlass {
                 lastCaptureAt = now;
                 capture();
             }
-            if (live && previousBackdrop != null && now - framePublishedAt <= blendDuration() + 17L)
-                invalidatePanels();
-            if (live) video.postOnAnimation(this);
+            boolean blending = live && previousBackdrop != null && now - framePublishedAt <= blendDuration() + 17L;
+            if (blending) invalidatePanels();
+            if (blending) video.postOnAnimation(this);
+            else if (live) main.postDelayed(this, Math.max(16L, interval - (now - lastCaptureAt)));
             else main.postDelayed(this, 250L);
         }
     };
@@ -258,6 +273,11 @@ final class VideoGlass {
                 if (frame != null) publishOptics(frame, shots);
                 published++;
                 invalidatePanels();
+                if (gate.isActive() && previousBackdrop != null && !preview.isShown()) {
+                    video.removeCallbacks(tick);
+                    main.removeCallbacks(tick);
+                    video.postOnAnimation(tick);
+                }
                 if (debug && (published <= 3 || published % 150 == 0))
                     Log.d("VideoGlass", "published=" + published + " age-ms="
                             + (SystemClock.uptimeMillis() - started));
@@ -287,9 +307,10 @@ final class VideoGlass {
             if (!panel.isShown() || w == 0 || h == 0) continue;
             panel.getLocationOnScreen(location);
             float x = sourcePosition[0] - location[0], y = sourcePosition[1] - location[1];
+            float localLightY = (material.regular || h > w) && lightY >= 0f ? lightY - location[1] : Float.NaN;
             shots.add(new OpticalShot(material, new GlassCompat.Panel(new RectF(x, y, x + width, y + height),
                     w, h, panel.getResources().getDisplayMetrics().density,
-                    lightX < 0 ? w * .25f : lightX - location[0], material.regular || h > w,
+                    lightX < 0 ? w * .25f : lightX - location[0], localLightY, material.regular || h > w,
                     DeviceUi.isPhone(panel.getContext()) && panel.getId() == R.id.glass_top_bar)));
         }
         return shots;
@@ -303,6 +324,7 @@ final class VideoGlass {
             value = 31 * value + panel.width; value = 31 * value + panel.height;
             value = 31 * value + panel.image.hashCode();
             value = 31 * value + Float.floatToIntBits(panel.lightX);
+            value = 31 * value + Float.floatToIntBits(panel.lightY);
         }
         return value;
     }
@@ -416,9 +438,12 @@ final class VideoGlass {
             imageBounds.set(x, y, x + videoWidth, y + videoHeight);
             boolean gpu = advanced && lens != null && canvas.isHardwareAccelerated() && backdrop != null;
             if (gpu) {
-                try { lens.draw(canvas, backdrop, previousBackdrop, frameBlend(), imageBounds, bounds, density, radius, drawer,
-                        lightX < 0 ? bounds.width() * .25f : lightX - position[0],
-                        DeviceUi.isPhone(panel.getContext()) && panel.getId() == R.id.glass_top_bar); }
+                try {
+                    float localLightY = drawer && lightY >= 0f ? lightY - position[1] : Float.NaN;
+                    lens.draw(canvas, backdrop, previousBackdrop, frameBlend(), imageBounds, bounds, density, radius, drawer,
+                            lightX < 0 ? bounds.width() * .25f : lightX - position[0], localLightY,
+                            DeviceUi.isPhone(panel.getContext()) && panel.getId() == R.id.glass_top_bar);
+                }
                 catch (RuntimeException e) {
                     advanced = false; gpu = false;
                     lens.clear(); lens = null;

@@ -9,6 +9,7 @@
     <item name="btn_scan_parameters" type="id" />
     <item name="btn_scan_results" type="id" />
     <item name="btn_scan_result_actions" type="id" />
+    <item name="scanner_phone_footer" type="id" />
     <dimen name="phone_drawer_width">292dp</dimen>
     <style name="Widget.BjUnicomIptv.PhoneButton" parent="Widget.BjUnicomIptv.HudButton">
         <item name="android:minWidth">44dp</item>

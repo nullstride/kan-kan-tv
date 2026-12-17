@@ -14,6 +14,8 @@ final class NetworkDialogUi {
 
     static void show(MainActivity activity, AlertDialog dialog) {
         View previousFocus = activity.getCurrentFocus();
+        boolean overSettings = activity.isSettingsModalOpen();
+        Runnable restoreHud = overSettings ? () -> { } : activity.suspendPhoneHudForGlassDialog();
         if (DeviceUi.isTelevision(activity)) {
             dialog.setOnKeyListener((d, key, event) -> {
                 if (key != android.view.KeyEvent.KEYCODE_BACK) return false;
@@ -23,13 +25,26 @@ final class NetworkDialogUi {
         }
         dialog.show();
         Window window = dialog.getWindow();
-        if (window == null) return;
+        if (window == null) { restoreHud.run(); return; }
         View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
         if (panel != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             panel.setClipToOutline(true);
             activity.bindDialogGlass(panel);
+            android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            lp.dimAmount = overSettings ? .48f : .24f;
+            window.setAttributes(lp);
         }
+        window.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) { }
+            @Override public void onViewDetachedFromWindow(View view) {
+                restoreHud.run();
+                if (DeviceUi.isTelevision(activity) && previousFocus != null && previousFocus.isShown()) {
+                    previousFocus.requestFocus();
+                }
+                view.removeOnAttachStateChangeListener(this);
+            }
+        });
         window.setGravity(android.view.Gravity.CENTER);
         boolean compact = DeviceUi.isCompact(activity);
         boolean tv = DeviceUi.isTelevision(activity);
@@ -45,12 +60,16 @@ final class NetworkDialogUi {
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             TextView button = dialog.getButton(which);
             if (button != null) {
+                boolean isPrimary = (which == AlertDialog.BUTTON_POSITIVE);
                 button.setTextSize(tv ? 18 : compact ? 13 : 14);
-                button.setMinHeight(AdaptiveViews.dp(activity, tv ? 56 : 48));
+                button.setMinHeight(AdaptiveViews.dp(activity, tv ? 56 : 44));
                 button.setBackgroundTintList(null);
-                button.setBackgroundResource(com.kankan.iptv.R.drawable.bg_settings_secondary_button);
+                button.setBackgroundResource(isPrimary
+                        ? com.kankan.iptv.R.drawable.bg_settings_save
+                        : com.kankan.iptv.R.drawable.bg_settings_secondary_button);
                 button.setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity,
-                        com.kankan.iptv.R.color.settings_control_text));
+                        isPrimary ? com.kankan.iptv.R.color.settings_save_text
+                                : com.kankan.iptv.R.color.settings_control_text));
                 button.setStateListAnimator(null);
                 button.setElevation(0);
             }
@@ -58,12 +77,6 @@ final class NetworkDialogUi {
         if (tv) enlarge(window.getDecorView());
         fit(activity, dialog);
         if (tv) {
-            window.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View view) { }
-                @Override public void onViewDetachedFromWindow(View view) {
-                    if (previousFocus != null && previousFocus.isShown()) previousFocus.requestFocus();
-                }
-            });
             if (dialog.getListView() != null) dialog.getListView().requestFocus();
             else if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null
                     && dialog.getButton(AlertDialog.BUTTON_POSITIVE).getVisibility() == View.VISIBLE)

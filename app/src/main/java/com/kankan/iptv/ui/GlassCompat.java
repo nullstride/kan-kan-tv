@@ -24,12 +24,13 @@ final class GlassCompat {
     static final class Panel {
         final RectF image;
         final int width, height;
-        final float density, radius, lightX;
+        final float density, radius, lightX, lightY;
         final boolean regular, balanced;
 
-        Panel(RectF image, int width, int height, float density, float lightX, boolean regular, boolean balanced) {
+        Panel(RectF image, int width, int height, float density, float lightX, float lightY, boolean regular, boolean balanced) {
             this.image = image; this.width = width; this.height = height;
-            this.density = density; this.lightX = lightX; this.regular = regular; this.balanced = balanced;
+            this.density = density; this.lightX = lightX; this.lightY = lightY;
+            this.regular = regular; this.balanced = balanced;
             radius = Math.min(28 * density, height / 2f);
         }
     }
@@ -162,7 +163,9 @@ final class GlassCompat {
             uniform("blurRadius", .75f * panel.density);
             uniform("interiorBlurRadius", (panel.regular ? 5f : .75f) * panel.density);
             uniform("regularStrength", panel.regular ? 1 : 0);
-            uniform("lightPosition", panel.lightX, panel.height * (panel.balanced ? .5f : -.7f));
+            float effectiveLightY = panel.balanced ? panel.height * .5f
+                    : Float.isNaN(panel.lightY) ? panel.height * -.7f : panel.lightY;
+            uniform("lightPosition", panel.lightX, effectiveLightY);
             float edge = Math.min(panel.radius * .8f, Math.min(panel.width, panel.height) * .24f);
             uniform("refractionHeight", edge); uniform("refractionAmount", -edge * 1.65f);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);

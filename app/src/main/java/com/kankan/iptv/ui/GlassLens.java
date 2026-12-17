@@ -53,7 +53,7 @@ final class GlassLens {
     }
 
     void draw(Canvas canvas, Bitmap bitmap, Bitmap previous, float blend, RectF sourceBounds, RectF bounds,
-              float density, float radius, boolean drawer, float lightX, boolean balancedFrame) {
+              float density, float radius, boolean drawer, float lightX, float lightY, boolean balancedFrame) {
         if (source != bitmap) {
             source = bitmap;
             bitmapShader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -77,8 +77,9 @@ final class GlassLens {
             lens.setFloatUniform("blurRadius", .75f * density);
             lens.setFloatUniform("pixelDensity", density);
             // A filled action needs an evenly lit frame so equal insets also read as equal.
-            lens.setFloatUniform("lightPosition", lightX,
-                    bounds.height() * (balancedFrame ? .5f : -.7f));
+            float effectiveLightY = balancedFrame ? bounds.height() * .5f
+                    : Float.isNaN(lightY) ? bounds.height() * -.7f : lightY;
+            lens.setFloatUniform("lightPosition", lightX, effectiveLightY);
             lens.setFloatUniform("interiorBlurRadius", (drawer ? LINGUANG_RADIUS_DP : .75f) * density);
             lens.setFloatUniform("linguangSampleLimit", LINGUANG_SAMPLE_LIMIT_DP * density);
             lens.setFloatUniform("linguangStrength", drawer ? LINGUANG_STRENGTH : 0f);

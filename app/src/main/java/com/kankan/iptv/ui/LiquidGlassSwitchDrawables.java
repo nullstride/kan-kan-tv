@@ -11,6 +11,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.widget.CheckBox;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
@@ -46,6 +47,66 @@ final class LiquidGlassSwitchDrawables {
 
     static boolean isLiquidGlassTrack(@Nullable Drawable drawable) {
         return drawable instanceof TrackDrawable;
+    }
+
+    static void installOnCheckBox(@NonNull CheckBox cb, boolean isTv) {
+        Context context = cb.getContext();
+        cb.setButtonDrawable(null);
+        Drawable toggle = new CheckBoxSwitchDrawable(context, isTv);
+        toggle.setBounds(0, 0, toggle.getIntrinsicWidth(), toggle.getIntrinsicHeight());
+        cb.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, toggle, null);
+        cb.setCompoundDrawablePadding(AdaptiveViews.dp(context, 12));
+    }
+
+    private static final class CheckBoxSwitchDrawable extends Drawable {
+        private final TrackDrawable track;
+        private final ThumbDrawable thumb;
+        private final float density;
+        private boolean checked;
+
+        CheckBoxSwitchDrawable(Context context, boolean isTv) {
+            this.density = context.getResources().getDisplayMetrics().density;
+            this.track = new TrackDrawable(context, isTv);
+            this.thumb = new ThumbDrawable(context, isTv);
+        }
+
+        @Override public int getIntrinsicWidth() { return track.getIntrinsicWidth(); }
+        @Override public int getIntrinsicHeight() { return track.getIntrinsicHeight(); }
+        @Override public boolean isStateful() { return true; }
+
+        @Override protected boolean onStateChange(int[] stateSet) {
+            boolean nextChecked = false;
+            for (int s : stateSet) {
+                if (s == android.R.attr.state_checked) nextChecked = true;
+            }
+            boolean changed = (nextChecked != checked);
+            checked = nextChecked;
+            changed |= track.setState(stateSet);
+            changed |= thumb.setState(stateSet);
+            if (changed) invalidateSelf();
+            return changed;
+        }
+
+        @Override public void draw(@NonNull Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            track.setBounds(b);
+            track.draw(canvas);
+            int thumbSize = thumb.getIntrinsicWidth();
+            int inset = Math.round(density);
+            int left = checked ? (b.right - thumbSize + inset) : (b.left - inset);
+            int top = b.centerY() - thumbSize / 2;
+            thumb.setBounds(left, top, left + thumbSize, top + thumbSize);
+            thumb.draw(canvas);
+        }
+
+        @Override public void setAlpha(int alpha) { track.setAlpha(alpha); thumb.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            track.setColorFilter(colorFilter);
+            thumb.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     static final class TrackDrawable extends Drawable {

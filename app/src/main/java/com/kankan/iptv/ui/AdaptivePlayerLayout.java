@@ -63,6 +63,22 @@ final class AdaptivePlayerLayout {
             panel.bottomMargin = margin;
             drawer.setLayoutParams(panel);
         }
+        // Center waiting brand identity cleanly in the open ocean space when the drawer is visible.
+        View waitingIdentity = root.findViewById(R.id.preview_label);
+        if (waitingIdentity != null && root.getWidth() > 0) {
+            float targetTx = (open && !narrow)
+                    ? Math.max(0f, (drawerParams.leftMargin + drawer.getLayoutParams().width) * 0.5f)
+                    : 0f;
+            if (Math.abs(waitingIdentity.getTranslationX() - targetTx) > 0.5f) {
+                if (SettingsFocusAnimator.animatorsEnabled(root.getContext())) {
+                    waitingIdentity.animate().cancel();
+                    waitingIdentity.animate().translationX(targetTx).setDuration(240)
+                            .setInterpolator(SettingsFocusAnimator.fluidInterpolator()).start();
+                } else {
+                    waitingIdentity.setTranslationX(targetTx);
+                }
+            }
+        }
     }
 
     static int drawerWidth(View root, int availableWidth) {
