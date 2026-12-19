@@ -57,4 +57,28 @@ public class StartupSoundTest {
         assertEquals(0, player.plays);
         assertEquals(1, player.releases);
     }
+
+    @Test public void validPcm16WavHeaderParsesSamplesAndRejectsInvalidHeaders() {
+        byte[] wav = new byte[44 + 4];
+        System.arraycopy("RIFF".getBytes(), 0, wav, 0, 4);
+        wav[4] = 40;
+        System.arraycopy("WAVEfmt ".getBytes(), 0, wav, 8, 8);
+        wav[16] = 16; // fmt chunk size
+        wav[20] = 1;  // PCM
+        wav[22] = 1;  // mono
+        // 48000 = 0x0000BB80
+        wav[24] = (byte) 0x80; wav[25] = (byte) 0xBB;
+        wav[34] = 16; // 16-bit
+        System.arraycopy("data".getBytes(), 0, wav, 36, 4);
+        wav[40] = 4;
+        wav[44] = 0x12; wav[45] = 0x34; wav[46] = 0x56; wav[47] = 0x78;
+
+        StartupSound.WavData parsed = StartupSound.parsePcm16Wav(wav);
+        assertNotNull(parsed);
+        assertEquals(48000, parsed.sampleRate);
+        assertEquals(1, parsed.channels);
+        assertEquals(4, parsed.pcm.length);
+        assertEquals(0x12, parsed.pcm[0]);
+        assertNull(StartupSound.parsePcm16Wav("OggS-not-a-wav".getBytes()));
+    }
 }

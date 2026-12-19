@@ -46,7 +46,10 @@ final class StartupIntro {
         boolean launcher = intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
                 && (intent.hasCategory(Intent.CATEGORY_LAUNCHER)
                     || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER));
-        if (!coldStart || !launcher || !animationsEnabled(activity)) return null;
+        if (!coldStart || !launcher || !animationsEnabled(activity)) {
+            StartupSound.discardWarmUp();
+            return null;
+        }
         // Software artwork can be prepared alongside layout inflation, without owning a View.
         android.content.res.Resources resources = activity.getResources();
         FutureTask<StartupBrandMark> artwork = new FutureTask<>(() -> new StartupBrandMark(resources));

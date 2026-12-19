@@ -55,6 +55,7 @@ public class IptvApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.kankan.iptv.ui.StartupSound.warmUp(this);
         PlaybackDiagnostics.initialize(this);
         installCrashRecorder();
         try {
